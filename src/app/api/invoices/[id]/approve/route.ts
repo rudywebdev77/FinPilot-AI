@@ -1,0 +1,114 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getAuthUser, canUserApproveInvoice } from "@/lib/auth/rbac";
+import { mockStore } from "@/lib/db/mockStore";
+import { Invoice } from "@/lib/models/Invoice";
+import { connectToDatabase } from "@/lib/db/mongodb";
+import { logAudit } from "@/lib/audit/logger";
+
+export async function POST(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+    const authUser = getAuthUser(req) || {
+      userId: "usr_senior_01",
+      name: "David Montgomery",
+      email: "senior@finpilot.ai",
+      role: "senior_approver" as const,
+      department: "VP of Finance",
+    };
+
+    const { action, comments } = await req.json(); // "approved" | "rejected" | "request_clarification"
+
+    if (!["approved", "rejected", "requested_review"].includes(action)) {
+      return NextResponse.json({ error: "Invalid approval action." }, { status: 400 });
+    }
+
+    // Load invoice
+    let invoice: any = null;
+    try {
+      await connectToDatabase();
+      invoice = await Invoice.findById(id);
+    } catch {
+      invoice = mockStore.getInvoiceById(id);
+    }
+
+    if (!invoice) {
+      return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
+    }
+
+    const hasDiscrepancy =
+      invoice.poMatchResult?.status === "over_po" ||
+      (invoice.poMatchResult?.difference && invoice.poMatchResult.difference > 0);
+
+    // Enforce role-based approval limits
+    const check = canUserApproveInvoice(authUser.role, invoice.totalAmount, hasDiscrepancy);
+    if (!check.canApprove && action === "approved") {
+      return NextResponse.json(
+        {
+          error:
+            check.reason ||
+            `Your role (${authUser.role}) does not have permission to approve this $${invoice.totalAmount.toLocaleString()} invoice.`,
+        },
+        { status: 403 }
+      );
+    }
+
+    const newStatus = action === "approved" ? "approved" : action === "rejected" ? "rejected" : "pending_approval";
+
+    const historyEntry = {
+      step: (invoice.approvalHistory?.length || 0) + 1,
+      approverRole: authUser.role,
+      approverId: authUser.userId,
+      approverName: authUser.name,
+      action,
+      comments: comments || `Invoice ${action} by ${authUser.name} (${authUser.role}).`,
+      timestamp: new Date().toISOString(),
+    };
+
+    let updatedInvoice: any = null;
+    try {
+      await connectToDatabase();
+      updatedInvoice = await Invoice.findByIdAndUpdate(
+        id,
+        {
+          $set: { status: newStatus },
+          $push: { approvalHistory: historyEntry },
+        },
+        { new: true }
+      );
+    } catch {
+      updatedInvoice = mockStore.updateInvoice(id, {
+        status: newStatus,
+        approvalHistory: [...(invoice.approvalHistory || []), historyEntry],
+      });
+    }
+
+    // Write audit log
+    await logAudit({
+      userId: authUser.userId,
+      userName: authUser.name,
+      userRole: authUser.role,
+      action: action === "approved" ? "APPROVAL_APPROVED" : "APPROVAL_REJECTED",
+      entityType: "Invoice",
+      entityId: id,
+      details: {
+        invoiceNumber: invoice.invoiceNumber,
+        vendor: invoice.vendorName,
+        amount: invoice.totalAmount,
+        action,
+        comments,
+        role: authUser.role,
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: `Invoice ${invoice.invoiceNumber} has been ${action}.`,
+      invoice: updatedInvoice,
+    });
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}

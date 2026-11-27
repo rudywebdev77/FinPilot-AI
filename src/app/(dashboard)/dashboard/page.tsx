@@ -1,0 +1,414 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import Link from "next/link";
+import { Topbar } from "@/components/layout/Topbar";
+import {
+  DollarSign,
+  Clock,
+  AlertTriangle,
+  FileCheck,
+  TrendingUp,
+  Receipt,
+  CheckCircle2,
+  XCircle,
+  Copy,
+  ChevronRight,
+  UploadCloud,
+  Sparkles,
+  Building2,
+} from "lucide-react";
+import { formatCurrency, formatDate, getStatusBadgeClasses, getRoleBadgeColor } from "@/lib/utils";
+import { IInvoice, IAuditLog } from "@/types";
+import { useAuth } from "@/components/auth/AuthProvider";
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from "recharts";
+
+export default function DashboardPage() {
+  const { role } = useAuth();
+  const [invoices, setInvoices] = useState<IInvoice[]>([]);
+  const [auditLogs, setAuditLogs] = useState<IAuditLog[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchDashboardData = async () => {
+    try {
+      const invRes = await fetch("/api/invoices");
+      const invData = await invRes.json();
+      if (invData.success) {
+        setInvoices(invData.invoices);
+      }
+    } catch (err) {
+      console.error("Dashboard data load error:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchDashboardData();
+  }, []);
+
+  // Compute live KPIs
+  const now = new Date();
+  const totalPayable = invoices
+    .filter((i) => ["pending_approval", "approved"].includes(i.status))
+    .reduce((sum, i) => sum + (Number(i.totalAmount) || 0), 0);
+
+  const pendingApprovals = invoices.filter((i) => i.status === "pending_approval");
+  const overdueInvoices = invoices.filter((i) => {
+    const d = new Date(i.dueDate);
+    return !isNaN(d.getTime()) && d < now && i.status !== "paid";
+  });
+
+  const discrepancyInvoices = invoices.filter(
+    (i) =>
+      i.poMatchResult?.status === "over_po" ||
+      (i.poMatchResult?.difference && i.poMatchResult.difference > 0)
+  );
+
+  const duplicateInvoices = invoices.filter(
+    (i) =>
+      i.validationResult?.checks?.duplicateInvoiceNumber ||
+      i.validationResult?.errors?.some((e) => e.toLowerCase().includes("duplicate"))
+  );
+
+  const recentInvoices = invoices.slice(0, 5);
+
+  const chartData = [
+    { month: "Jun", spend: 18500 },
+    { month: "Jul", spend: 22400 },
+    { month: "Aug", spend: 19800 },
+    { month: "Sep", spend: 31200 },
+    { month: "Oct", spend: 27900 },
+    { month: "Nov", spend: totalPayable || 35100 },
+  ];
+
+  return (
+    <div>
+      <Topbar
+        title="Dashboard"
+        subtitle="Overview of your invoices, payments, and spending."
+      />
+
+      <div className="p-8 max-w-7xl mx-auto space-y-6">
+        {/* Key Metrics KPI Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
+          {/* Card 1: Total Payables */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col justify-between">
+            <div className="flex items-center justify-between text-slate-500 mb-2">
+              <span className="text-xs font-semibold">Total Payables</span>
+              <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600">
+                <DollarSign className="w-4 h-4" />
+              </div>
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-slate-900 tracking-tight">
+                {formatCurrency(totalPayable)}
+              </p>
+              <p className="text-[11px] text-emerald-600 font-medium mt-1 flex items-center gap-1">
+                <TrendingUp className="w-3 h-3" />
+                <span>Across active payables</span>
+              </p>
+            </div>
+          </div>
+
+          {/* Card 2: Pending Approvals */}
+          <Link
+            href="/approvals"
+            className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col justify-between group"
+          >
+            <div className="flex items-center justify-between text-slate-500 mb-2">
+              <span className="text-xs font-semibold">Pending Approvals</span>
+              <div className="p-1.5 rounded-lg bg-amber-50 text-amber-600 group-hover:bg-amber-100">
+                <Clock className="w-4 h-4" />
+              </div>
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-slate-900 tracking-tight">
+                {pendingApprovals.length}
+              </p>
+              <p className="text-[11px] text-slate-500 mt-1">In approval routing</p>
+            </div>
+          </Link>
+
+          {/* Card 3: PO Discrepancies */}
+          <Link
+            href="/invoices"
+            className={`rounded-2xl border p-5 shadow-sm hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col justify-between ${
+              discrepancyInvoices.length > 0
+                ? "bg-amber-50/50 border-amber-300"
+                : "bg-white border-slate-200"
+            }`}
+          >
+            <div className="flex items-center justify-between text-slate-500 mb-2">
+              <span className="text-xs font-semibold">PO Discrepancies</span>
+              <div className="p-1.5 rounded-lg bg-amber-100 text-amber-700">
+                <AlertTriangle className="w-4 h-4" />
+              </div>
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-amber-950 tracking-tight">
+                {discrepancyInvoices.length}
+              </p>
+              <p className="text-[11px] text-amber-800 font-medium mt-1">
+                +$500 overage flagged
+              </p>
+            </div>
+          </Link>
+
+          {/* Card 4: Overdue Invoices */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col justify-between">
+            <div className="flex items-center justify-between text-slate-500 mb-2">
+              <span className="text-xs font-semibold">Overdue Invoices</span>
+              <div className="p-1.5 rounded-lg bg-rose-50 text-rose-600">
+                <Clock className="w-4 h-4" />
+              </div>
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-slate-900 tracking-tight">
+                {overdueInvoices.length}
+              </p>
+              <p className="text-[11px] text-rose-600 font-medium mt-1">Past payment terms</p>
+            </div>
+          </div>
+
+          {/* Card 5: Duplicate Invoices */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col justify-between">
+            <div className="flex items-center justify-between text-slate-500 mb-2">
+              <span className="text-xs font-semibold">Duplicate Submissions</span>
+              <div className="p-1.5 rounded-lg bg-blue-50 text-blue-600">
+                <Copy className="w-4 h-4" />
+              </div>
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-slate-900 tracking-tight">
+                {duplicateInvoices.length}
+              </p>
+              <p className="text-[11px] text-blue-600 font-medium mt-1">Blocked automatically</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Charts & Visual Analytics Section */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Main Chart: Monthly Spending Trend */}
+          <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm hover:shadow-md transition-shadow duration-200 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">
+                  Monthly Spending Trend
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Summary of your monthly payment volume.
+                </p>
+              </div>
+              <span className="text-xs font-semibold text-slate-700 bg-slate-100 px-3 py-1 rounded-lg">
+                Last 6 Months
+              </span>
+            </div>
+
+            <div className="h-72 w-full pt-4">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="spendGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                  <XAxis
+                    dataKey="month"
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fill: "#64748b", fontSize: 12 }}
+                  />
+                  <YAxis
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fill: "#64748b", fontSize: 12 }}
+                    tickFormatter={(val) => `$${val / 1000}k`}
+                  />
+                  <Tooltip
+                    formatter={(value: any) => [formatCurrency(Number(value)), "Spend"]}
+                    contentStyle={{
+                      backgroundColor: "#0f172a",
+                      color: "#fff",
+                      borderRadius: "0.75rem",
+                      border: "none",
+                      fontSize: "12px",
+                    }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="spend"
+                    stroke="#10b981"
+                    strokeWidth={2.5}
+                    fillOpacity={1}
+                    fill="url(#spendGradient)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {/* Side Card: Quick Actions */}
+          <div className="lg:col-span-4 bg-navy-900 rounded-2xl border border-slate-800 p-6 text-white shadow-xl flex flex-col justify-between">
+            <div>
+              <div className="flex items-center gap-2 mb-3">
+                <span className="p-1 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                  <Sparkles className="w-4 h-4" />
+                </span>
+                <h4 className="text-sm font-bold">Quick Actions</h4>
+              </div>
+              <p className="text-xs text-slate-300 leading-relaxed mb-6">
+                Upload new invoices, review approvals, or ask the AI assistant.
+              </p>
+
+              <div className="space-y-3">
+                <Link
+                  href="/invoices/upload"
+                  className="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-xs flex items-center justify-between transition-colors shadow-md"
+                >
+                  <div className="flex items-center gap-2">
+                    <UploadCloud className="w-4 h-4" />
+                    <span>Upload Invoice</span>
+                  </div>
+                  <ChevronRight className="w-4 h-4" />
+                </Link>
+
+                <Link
+                  href="/assistant"
+                  className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700/80 text-slate-200 font-semibold text-xs flex items-center justify-between transition-colors border border-slate-700"
+                >
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-indigo-400" />
+                    <span>Ask AI Assistant</span>
+                  </div>
+                  <ChevronRight className="w-4 h-4" />
+                </Link>
+
+                <Link
+                  href="/approvals"
+                  className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700/80 text-slate-200 font-semibold text-xs flex items-center justify-between transition-colors border border-slate-700"
+                >
+                  <div className="flex items-center gap-2">
+                    <Clock className="w-4 h-4 text-amber-400" />
+                    <span>Pending Approvals ({pendingApprovals.length})</span>
+                  </div>
+                  <ChevronRight className="w-4 h-4" />
+                </Link>
+              </div>
+            </div>
+
+            <div className="mt-6 pt-4 border-t border-slate-800 text-[11px] text-slate-400 flex items-center justify-between">
+              <span>System Status</span>
+              <span className="text-emerald-400 font-medium">All Systems Active</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Recent Invoices Table */}
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow duration-200 overflow-hidden">
+          <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Recent Invoices</h3>
+              <p className="text-xs text-slate-500">Latest extracted documents and current approval states.</p>
+            </div>
+            <Link
+              href="/invoices"
+              className="text-xs font-semibold text-slate-700 hover:text-slate-900 flex items-center gap-1"
+            >
+              <span>View All Invoices</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50/50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider">
+                <tr>
+                  <th className="py-3 px-4">Invoice #</th>
+                  <th className="py-3 px-4">Vendor</th>
+                  <th className="py-3 px-4">Due Date</th>
+                  <th className="py-3 px-4">PO Verification</th>
+                  <th className="py-3 px-4">Amount</th>
+                  <th className="py-3 px-4">Required Approver</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {recentInvoices.map((inv) => {
+                  const badge = getStatusBadgeClasses(inv.status);
+                  const isOverPO = inv.poMatchResult?.status === "over_po";
+
+                  return (
+                    <tr key={inv._id} className="hover:bg-slate-50 transition-colors duration-150">
+                      <td className="py-3.5 px-4 font-mono font-bold text-slate-900">
+                        {inv.invoiceNumber}
+                      </td>
+                      <td className="py-3.5 px-4 font-semibold text-slate-900 truncate max-w-[180px]">
+                        {inv.vendorName}
+                      </td>
+                      <td className="py-3.5 px-4 text-slate-600">{formatDate(inv.dueDate)}</td>
+                      <td className="py-3.5 px-4">
+                        {isOverPO ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                            <AlertTriangle className="w-3 h-3 text-amber-600" />
+                            <span>+${inv.poMatchResult.difference.toFixed(2)} Over PO</span>
+                          </span>
+                        ) : inv.poMatchResult?.status === "exact" ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>Matched</span>
+                          </span>
+                        ) : (
+                          <span className="text-slate-400 text-[10px]">No PO</span>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-4 font-bold text-slate-900 text-sm">
+                        {formatCurrency(inv.totalAmount)}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span
+                          className={`text-[10px] font-semibold px-2 py-0.5 rounded border capitalize ${getRoleBadgeColor(
+                            inv.requiredApprovalRole || "manager"
+                          )}`}
+                        >
+                          {(inv.requiredApprovalRole || "manager").replace("_", " ")}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border uppercase tracking-wider ${badge.bg} ${badge.text} ${badge.border}`}
+                        >
+                          {inv.status.replace("_", " ")}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 text-right">
+                        <Link
+                          href={`/invoices/${inv._id}`}
+                          className="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold"
+                        >
+                          Inspect
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

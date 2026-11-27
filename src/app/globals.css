@@ -1,0 +1,50 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased font-sans selection:bg-slate-900 selection:text-white;
+  }
+
+  /* Typography Hierarchy */
+  h1 {
+    @apply text-xl font-bold tracking-tight text-slate-900;
+  }
+  h2 {
+    @apply text-lg font-bold tracking-tight text-slate-900;
+  }
+  h3 {
+    @apply text-sm font-bold tracking-tight text-slate-900;
+  }
+  h4 {
+    @apply text-sm font-semibold text-slate-800;
+  }
+  p {
+    @apply leading-relaxed;
+  }
+
+  /* Smooth transitions for interactive elements */
+  a, button {
+    @apply transition-all duration-200 ease-in-out;
+  }
+}
+
+/* Custom scrollbars for fintech tables */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
