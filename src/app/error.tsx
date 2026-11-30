@@ -26,7 +26,7 @@ export default function GlobalError({
         <div className="space-y-2">
           <button
             onClick={() => reset()}
-            className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 bg-navy-900 hover:bg-navy-800 text-white rounded-xl text-xs font-semibold transition-colors"
+            className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-semibold transition-colors"
           >
             <RefreshCw className="w-4 h-4" />
             <span>Try Again</span>

@@ -164,7 +164,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 px-4 bg-navy-900 hover:bg-navy-800 text-white rounded-xl text-xs font-semibold transition-all shadow-md flex items-center justify-center gap-2 group disabled:opacity-50 mt-2"
+              className="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-semibold transition-all shadow-md flex items-center justify-center gap-2 group disabled:opacity-50 mt-2"
             >
               <span>{loading ? "Authenticating..." : "Sign In to FinPilot AI"}</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />

@@ -250,7 +250,7 @@ export default function UsersPage() {
                   onClick={() => setRoleFilter(tab.id)}
                   className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                     roleFilter === tab.id
-                      ? "bg-navy-900 text-white shadow-xs"
+                      ? "bg-slate-800 text-white shadow-xs"
                       : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
                   }`}
                 >
@@ -267,14 +267,14 @@ export default function UsersPage() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search user name, email, department..."
-                  className="w-full pl-9 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-navy-900"
+                  className="w-full pl-9 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-800"
                 />
               </div>
 
               <button
                 type="button"
                 onClick={() => setIsAddUserModalOpen(true)}
-                className="px-4 py-2 bg-navy-900 hover:bg-navy-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors flex-shrink-0"
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors flex-shrink-0"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>Add New User</span>
@@ -637,7 +637,7 @@ export default function UsersPage() {
                   <button
                     type="submit"
                     disabled={addingUser}
-                    className="px-4 py-2 bg-navy-900 hover:bg-navy-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50"
+                    className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50"
                   >
                     <UserPlus className="w-3.5 h-3.5" />
                     <span>{addingUser ? "Creating User..." : "Create User Account"}</span>

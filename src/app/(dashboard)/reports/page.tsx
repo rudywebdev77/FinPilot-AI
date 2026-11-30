@@ -86,7 +86,7 @@ export default function ReportsPage() {
 
           <button
             onClick={handleExportCSV}
-            className="px-4 py-2 bg-navy-900 hover:bg-navy-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors"
+            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors"
           >
             <Download className="w-4 h-4" />
             <span>Export Vendor Payables (CSV)</span>

@@ -98,7 +98,7 @@ export default function InvoicesPage() {
                 onClick={() => setStatusFilter(tab)}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all ${
                   statusFilter === tab
-                    ? "bg-navy-900 text-white shadow-xs"
+                    ? "bg-slate-800 text-white shadow-xs"
                     : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
                 }`}
               >
