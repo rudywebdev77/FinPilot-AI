@@ -505,14 +505,11 @@ export default function UsersPage() {
                   </div>
                 </div>
 
-                {/* Role Chooser: Accountant vs Finance vs Admin */}
+                {/* Role Chooser: Accountant vs Finance */}
                 <div>
-                  <label className="block text-xs font-bold text-slate-900 mb-1.5">
+                  <label className="block text-xs font-bold text-slate-900 mb-2">
                     Select Workspace Role
                   </label>
-                  <p className="text-[11px] text-slate-500 mb-2.5">
-                    User login karne par sirf apne role se mutalliq pages dekh sake ga:
-                  </p>
 
                   <div className="space-y-2">
                     {/* Option 1: Accountant */}
@@ -523,7 +520,7 @@ export default function UsersPage() {
                           setDepartment("Accounts Payable");
                         }
                       }}
-                      className={`p-3 rounded-xl border flex items-start gap-3 cursor-pointer transition-all ${
+                      className={`p-3 rounded-xl border flex items-center gap-3 cursor-pointer transition-all ${
                         role === "accountant"
                           ? "bg-emerald-50/70 border-emerald-500 ring-2 ring-emerald-500/20"
                           : "bg-white border-slate-200 hover:bg-slate-50"
@@ -535,20 +532,15 @@ export default function UsersPage() {
                         value="accountant"
                         checked={role === "accountant"}
                         onChange={() => setRole("accountant")}
-                        className="mt-0.5 text-emerald-600 focus:ring-emerald-500"
+                        className="text-emerald-600 focus:ring-emerald-500"
                       />
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-slate-900">
-                            Staff Accountant
-                          </span>
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded border bg-blue-50 text-blue-700 border-blue-200">
-                            Accountant
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
-                          Invoices upload & extract karna, PO matching verify karna, aur data errors check karna.
-                        </p>
+                      <div className="flex-1 min-w-0 flex items-center gap-2">
+                        <span className="text-xs font-bold text-slate-900">
+                          Staff Accountant
+                        </span>
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded border bg-blue-50 text-blue-700 border-blue-200">
+                          Accountant
+                        </span>
                       </div>
                     </label>
 
@@ -560,7 +552,7 @@ export default function UsersPage() {
                           setDepartment("Financial Management");
                         }
                       }}
-                      className={`p-3 rounded-xl border flex items-start gap-3 cursor-pointer transition-all ${
+                      className={`p-3 rounded-xl border flex items-center gap-3 cursor-pointer transition-all ${
                         role === "finance"
                           ? "bg-amber-50/70 border-amber-500 ring-2 ring-amber-500/20"
                           : "bg-white border-slate-200 hover:bg-slate-50"
@@ -572,55 +564,15 @@ export default function UsersPage() {
                         value="finance"
                         checked={role === "finance"}
                         onChange={() => setRole("finance")}
-                        className="mt-0.5 text-amber-600 focus:ring-amber-500"
+                        className="text-amber-600 focus:ring-amber-500"
                       />
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-slate-900">
-                            Finance Manager
-                          </span>
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded border bg-amber-50 text-amber-700 border-amber-200">
-                            Finance
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
-                          Pending invoices review karna, payments approve ya reject karna, aur financial reports dekhna.
-                        </p>
-                      </div>
-                    </label>
-
-                    {/* Option 3: Admin */}
-                    <label
-                      onClick={() => {
-                        setRole("admin");
-                        setDepartment("Administration");
-                      }}
-                      className={`p-3 rounded-xl border flex items-start gap-3 cursor-pointer transition-all ${
-                        role === "admin"
-                          ? "bg-purple-50/70 border-purple-500 ring-2 ring-purple-500/20"
-                          : "bg-white border-slate-200 hover:bg-slate-50"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="userRole"
-                        value="admin"
-                        checked={role === "admin"}
-                        onChange={() => setRole("admin")}
-                        className="mt-0.5 text-purple-600 focus:ring-purple-500"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-slate-900">
-                            System Administrator
-                          </span>
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded border bg-purple-50 text-purple-700 border-purple-200">
-                            Admin
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
-                          Full system control, approval rules configure karna, aur team users manage karna.
-                        </p>
+                      <div className="flex-1 min-w-0 flex items-center gap-2">
+                        <span className="text-xs font-bold text-slate-900">
+                          Finance Manager
+                        </span>
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded border bg-amber-50 text-amber-700 border-amber-200">
+                          Finance
+                        </span>
                       </div>
                     </label>
                   </div>
