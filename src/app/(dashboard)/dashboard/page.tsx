@@ -21,6 +21,7 @@ import {
 import { formatCurrency, formatDate, getStatusBadgeClasses, getRoleBadgeColor } from "@/lib/utils";
 import { IInvoice, IAuditLog } from "@/types";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { fetchWithClientCache } from "@/lib/clientCache";
 import {
   AreaChart,
   Area,
@@ -35,13 +36,12 @@ export default function DashboardPage() {
   const { role } = useAuth();
   const [invoices, setInvoices] = useState<IInvoice[]>([]);
   const [auditLogs, setAuditLogs] = useState<IAuditLog[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
   const fetchDashboardData = async () => {
     try {
-      const invRes = await fetch("/api/invoices");
-      const invData = await invRes.json();
-      if (invData.success) {
+      const invData = await fetchWithClientCache<{ success: boolean; invoices: IInvoice[] }>("/api/invoices");
+      if (invData?.success) {
         setInvoices(invData.invoices);
       }
     } catch (err) {

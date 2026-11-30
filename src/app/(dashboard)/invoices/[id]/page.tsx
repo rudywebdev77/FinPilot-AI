@@ -237,7 +237,7 @@ export default function InvoiceDetailPage() {
           <p className="text-sm text-slate-600 mb-4">The requested invoice could not be located.</p>
           <Link
             href="/invoices"
-            className="px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-semibold"
+            className="px-4 py-2 bg-navy-900 hover:bg-navy-800 text-white rounded-lg text-xs font-semibold transition-colors"
           >
             Back to Invoices
           </Link>
@@ -660,7 +660,7 @@ export default function InvoiceDetailPage() {
                     <button
                       type="button"
                       onClick={() => switchRole("senior_approver")}
-                      className="w-full py-2 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
+                      className="w-full py-2 px-3 bg-navy-900 hover:bg-navy-800 text-white rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
                     >
                       <UserCheck className="w-3.5 h-3.5" />
                       <span>Switch to Senior Approver to Sign Off</span>
@@ -669,7 +669,7 @@ export default function InvoiceDetailPage() {
                     <button
                       type="button"
                       onClick={() => switchRole("finance")}
-                      className="w-full py-2 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
+                      className="w-full py-2 px-3 bg-navy-900 hover:bg-navy-800 text-white rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
                     >
                       <UserCheck className="w-3.5 h-3.5" />
                       <span>Switch to Finance Director</span>
@@ -678,7 +678,7 @@ export default function InvoiceDetailPage() {
                     <button
                       type="button"
                       onClick={() => switchRole("manager")}
-                      className="w-full py-2 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
+                      className="w-full py-2 px-3 bg-navy-900 hover:bg-navy-800 text-white rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
                     >
                       <UserCheck className="w-3.5 h-3.5" />
                       <span>Switch to Department Manager</span>
@@ -898,7 +898,7 @@ export default function InvoiceDetailPage() {
                   <button
                     type="submit"
                     disabled={saving}
-                    className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50"
+                    className="px-4 py-2 bg-navy-900 hover:bg-navy-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50"
                   >
                     <Save className="w-3.5 h-3.5" />
                     <span>{saving ? "Saving Changes..." : "Save Updates"}</span>

@@ -406,7 +406,7 @@ export default function AssistantPage() {
               <button
                 type="submit"
                 disabled={!input.trim() || loading}
-                className="p-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl transition-all shadow-sm disabled:opacity-30 disabled:cursor-not-allowed"
+                className="p-2.5 bg-navy-900 hover:bg-navy-800 text-white rounded-xl transition-all shadow-sm disabled:opacity-30 disabled:cursor-not-allowed"
                 title="Send query"
               >
                 <Send className="w-3.5 h-3.5" />

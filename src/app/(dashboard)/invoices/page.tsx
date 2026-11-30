@@ -20,19 +20,19 @@ import { formatCurrency, formatDate, getStatusBadgeClasses, getRoleBadgeColor } 
 import { IInvoice } from "@/types";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useToast } from "@/components/ui/Toast";
+import { fetchWithClientCache, invalidateClientCache } from "@/lib/clientCache";
 
 export default function InvoicesPage() {
   const { role } = useAuth();
   const { toast } = useToast();
   const [invoices, setInvoices] = useState<IInvoice[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [invoiceToDelete, setInvoiceToDelete] = useState<IInvoice | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   const fetchInvoices = async () => {
-    setLoading(true);
     try {
       let url = "/api/invoices";
       const params = new URLSearchParams();
@@ -40,9 +40,8 @@ export default function InvoicesPage() {
       if (searchQuery) params.append("search", searchQuery);
       if (params.toString()) url += `?${params.toString()}`;
 
-      const res = await fetch(url);
-      const data = await res.json();
-      if (data.success) {
+      const data = await fetchWithClientCache<{ success: boolean; invoices: IInvoice[] }>(url);
+      if (data?.success) {
         setInvoices(data.invoices);
       }
     } catch (err) {
@@ -69,6 +68,7 @@ export default function InvoicesPage() {
           `Invoice #${invoiceToDelete.invoiceNumber} has been deleted.`
         );
         setInvoiceToDelete(null);
+        invalidateClientCache("/api/invoices");
         fetchInvoices();
       } else {
         const data = await res.json();
@@ -98,7 +98,7 @@ export default function InvoicesPage() {
                 onClick={() => setStatusFilter(tab)}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all ${
                   statusFilter === tab
-                    ? "bg-slate-900 text-white shadow-xs"
+                    ? "bg-navy-900 text-white shadow-xs"
                     : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
                 }`}
               >

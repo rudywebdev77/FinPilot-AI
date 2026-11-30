@@ -731,7 +731,7 @@ export default function UploadInvoicePage() {
                     type="button"
                     disabled={submitting}
                     onClick={handleSubmitInvoice}
-                    className="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold shadow-md flex items-center gap-2 transition-all disabled:opacity-50"
+                    className="px-6 py-2.5 bg-navy-900 hover:bg-navy-800 text-white rounded-lg text-xs font-semibold shadow-md flex items-center gap-2 transition-all disabled:opacity-50"
                   >
                     <span>{submitting ? "Submitting..." : "Submit to Approval Queue"}</span>
                     <ArrowRight className="w-4 h-4" />

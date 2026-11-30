@@ -24,11 +24,12 @@ import { formatCurrency, formatDate } from "@/lib/utils";
 import { IPurchaseOrder } from "@/types";
 import { useToast } from "@/components/ui/Toast";
 import Link from "next/link";
+import { fetchWithClientCache, invalidateClientCache } from "@/lib/clientCache";
 
 export default function PurchaseOrdersPage() {
   const { toast } = useToast();
   const [purchaseOrders, setPurchaseOrders] = useState<IPurchaseOrder[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [showModal, setShowModal] = useState(false);
@@ -48,11 +49,9 @@ export default function PurchaseOrdersPage() {
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
   const fetchPOs = async () => {
-    setLoading(true);
     try {
-      const res = await fetch("/api/purchase-orders");
-      const data = await res.json();
-      if (data.success) {
+      const data = await fetchWithClientCache<{ success: boolean; purchaseOrders: IPurchaseOrder[] }>("/api/purchase-orders");
+      if (data?.success) {
         setPurchaseOrders(data.purchaseOrders);
       }
     } catch (err) {
@@ -128,6 +127,7 @@ export default function PurchaseOrdersPage() {
         setItemPrice(500);
         setNotes("");
         setFormErrors({});
+        invalidateClientCache("/api/purchase-orders");
         fetchPOs();
       } else {
         toast.error("Failed to Create PO", data.error || "Please verify PO details.");
@@ -236,7 +236,7 @@ export default function PurchaseOrdersPage() {
             {/* Create Purchase Order Button - Matched with Sidebar navy-900 + emerald accent */}
             <button
               onClick={() => setShowModal(true)}
-              className="px-4 py-2 bg-navy-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold flex items-center gap-2 border border-slate-800 shadow-sm hover:shadow-md transition-all flex-shrink-0 group"
+              className="px-4 py-2 bg-navy-900 hover:bg-navy-800 text-white rounded-xl text-xs font-semibold flex items-center gap-2 border border-slate-800 shadow-sm hover:shadow-md transition-all flex-shrink-0 group"
             >
               <Plus className="w-4 h-4 text-emerald-400 group-hover:rotate-90 transition-transform duration-200" />
               <span>Create Purchase Order</span>
@@ -548,7 +548,7 @@ export default function PurchaseOrdersPage() {
               <button
                 type="button"
                 onClick={() => setSelectedPO(null)}
-                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold transition-colors"
+                className="px-4 py-2 bg-navy-900 hover:bg-navy-800 text-white rounded-lg text-xs font-semibold transition-colors"
               >
                 Close Review
               </button>
@@ -722,7 +722,7 @@ export default function PurchaseOrdersPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-4 py-2 bg-navy-900 text-white rounded-lg font-semibold hover:bg-slate-800 disabled:opacity-50 transition-colors flex items-center gap-1.5"
+                  className="px-4 py-2 bg-navy-900 text-white rounded-lg font-semibold hover:bg-navy-800 disabled:opacity-50 transition-colors flex items-center gap-1.5"
                 >
                   <span>{saving ? "Saving..." : "Save Purchase Order"}</span>
                 </button>

@@ -21,11 +21,12 @@ import {
 import { formatCurrency } from "@/lib/utils";
 import { IVendor } from "@/types";
 import { useToast } from "@/components/ui/Toast";
+import { fetchWithClientCache, invalidateClientCache } from "@/lib/clientCache";
 
 export default function VendorsPage() {
   const { toast } = useToast();
   const [vendors, setVendors] = useState<IVendor[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [statusTab, setStatusTab] = useState<"all" | "active" | "inactive">("all");
 
@@ -59,11 +60,9 @@ export default function VendorsPage() {
   const [deleting, setDeleting] = useState(false);
 
   const fetchVendors = async () => {
-    setLoading(true);
     try {
-      const res = await fetch("/api/vendors");
-      const data = await res.json();
-      if (data.success) {
+      const data = await fetchWithClientCache<{ success: boolean; vendors: IVendor[] }>("/api/vendors");
+      if (data?.success) {
         setVendors(data.vendors);
       }
     } catch (err) {
@@ -158,6 +157,7 @@ export default function VendorsPage() {
         setState("");
         setPaymentTerms("Net 30");
         setFormErrors({});
+        invalidateClientCache("/api/vendors");
         fetchVendors();
       } else {
         toast.error("Failed to Add Vendor", data.error || "Please check vendor details.");
@@ -220,6 +220,7 @@ export default function VendorsPage() {
           `Changes for ${editName} have been saved successfully.`
         );
         setVendorToEdit(null);
+        invalidateClientCache("/api/vendors");
         fetchVendors();
       } else {
         toast.error("Update Failed", data.error || "Could not update vendor.");
@@ -246,6 +247,7 @@ export default function VendorsPage() {
         body: JSON.stringify({ status: newStatus }),
       });
       if (res.ok) {
+        invalidateClientCache("/api/vendors");
         if (newStatus === "active") {
           toast.success("Vendor Activated", `${v.name} is now Active.`);
         } else {
@@ -277,6 +279,7 @@ export default function VendorsPage() {
           `${vendorToDelete.name} has been removed from directory.`
         );
         setVendorToDelete(null);
+        invalidateClientCache("/api/vendors");
         fetchVendors();
       } else {
         toast.error("Delete Failed", data.error || "Could not delete vendor.");
@@ -325,7 +328,7 @@ export default function VendorsPage() {
               onClick={() => setStatusTab("all")}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 statusTab === "all"
-                  ? "bg-slate-900 text-white shadow-xs"
+                  ? "bg-navy-900 text-white shadow-xs"
                   : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
               }`}
             >
@@ -369,7 +372,7 @@ export default function VendorsPage() {
 
             <button
               onClick={() => setShowAddModal(true)}
-              className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors flex-shrink-0"
+              className="px-4 py-2 bg-navy-900 hover:bg-navy-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors flex-shrink-0"
             >
               <Plus className="w-4 h-4" />
               <span>Add Vendor</span>
@@ -674,7 +677,7 @@ export default function VendorsPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-4 py-2 bg-slate-900 text-white rounded-lg font-semibold hover:bg-slate-800 disabled:opacity-50 transition-colors"
+                  className="px-4 py-2 bg-navy-900 text-white rounded-lg font-semibold hover:bg-navy-800 disabled:opacity-50 transition-colors"
                 >
                   {saving ? "Saving..." : "Save Vendor"}
                 </button>
@@ -864,7 +867,7 @@ export default function VendorsPage() {
                 <button
                   type="submit"
                   disabled={updating}
-                  className="px-4 py-2 bg-slate-900 text-white rounded-lg font-semibold hover:bg-slate-800 disabled:opacity-50 transition-colors flex items-center gap-1.5"
+                  className="px-4 py-2 bg-navy-900 text-white rounded-lg font-semibold hover:bg-navy-800 disabled:opacity-50 transition-colors flex items-center gap-1.5"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>{updating ? "Saving..." : "Save Changes"}</span>

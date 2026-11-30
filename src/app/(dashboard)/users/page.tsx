@@ -24,13 +24,14 @@ import { getRoleDisplayName, getRoleBadgeColor } from "@/lib/utils";
 import { PermissionGuard } from "@/components/auth/PermissionGuard";
 import { useToast } from "@/components/ui/Toast";
 import { IUser } from "@/types";
+import { fetchWithClientCache, invalidateClientCache } from "@/lib/clientCache";
 
 export default function UsersPage() {
   const { user } = useAuth();
   const { toast } = useToast();
 
   const [users, setUsers] = useState<IUser[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -49,11 +50,9 @@ export default function UsersPage() {
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
   const fetchUsers = async () => {
-    setLoading(true);
     try {
-      const res = await fetch("/api/users");
-      const data = await res.json();
-      if (data.success) {
+      const data = await fetchWithClientCache("/api/users");
+      if (data && data.success) {
         setUsers(data.users);
       }
     } catch (err) {
@@ -117,6 +116,7 @@ export default function UsersPage() {
         setRole("accountant");
         setDepartment("Accounts Payable");
         setFormErrors({});
+        invalidateClientCache("/api/users");
         fetchUsers();
       } else {
         toast.error("Failed to Create User", data.error || "Please verify credentials.");
@@ -142,6 +142,7 @@ export default function UsersPage() {
           `Account for ${userToDelete.name} has been removed.`
         );
         setUserToDelete(null);
+        invalidateClientCache("/api/users");
         fetchUsers();
       } else {
         toast.error("Delete Failed", data.error || "Could not delete user account.");
@@ -249,7 +250,7 @@ export default function UsersPage() {
                   onClick={() => setRoleFilter(tab.id)}
                   className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                     roleFilter === tab.id
-                      ? "bg-slate-900 text-white shadow-xs"
+                      ? "bg-navy-900 text-white shadow-xs"
                       : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
                   }`}
                 >
@@ -266,14 +267,14 @@ export default function UsersPage() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search user name, email, department..."
-                  className="w-full pl-9 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  className="w-full pl-9 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-navy-900"
                 />
               </div>
 
               <button
                 type="button"
                 onClick={() => setIsAddUserModalOpen(true)}
-                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors flex-shrink-0"
+                className="px-4 py-2 bg-navy-900 hover:bg-navy-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors flex-shrink-0"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>Add New User</span>
@@ -636,7 +637,7 @@ export default function UsersPage() {
                   <button
                     type="submit"
                     disabled={addingUser}
-                    className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50"
+                    className="px-4 py-2 bg-navy-900 hover:bg-navy-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50"
                   >
                     <UserPlus className="w-3.5 h-3.5" />
                     <span>{addingUser ? "Creating User..." : "Create User Account"}</span>

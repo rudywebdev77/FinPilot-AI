@@ -19,12 +19,13 @@ import { IInvoice } from "@/types";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { PermissionGuard } from "@/components/auth/PermissionGuard";
 import { useToast } from "@/components/ui/Toast";
+import { fetchWithClientCache, invalidateClientCache } from "@/lib/clientCache";
 
 export default function ApprovalsPage() {
   const { user, role, switchRole } = useAuth();
   const { toast } = useToast();
   const [invoices, setInvoices] = useState<IInvoice[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [filterMode, setFilterMode] = useState<"my_role" | "all">("my_role");
   const [selectedInvoice, setSelectedInvoice] = useState<IInvoice | null>(null);
   const [decisionComment, setDecisionComment] = useState("");
@@ -32,11 +33,9 @@ export default function ApprovalsPage() {
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const fetchInvoices = async () => {
-    setLoading(true);
     try {
-      const res = await fetch("/api/invoices?status=pending_approval");
-      const data = await res.json();
-      if (data.success) {
+      const data = await fetchWithClientCache<{ success: boolean; invoices: IInvoice[] }>("/api/invoices?status=pending_approval");
+      if (data?.success) {
         setInvoices(data.invoices);
       }
     } catch (err) {
@@ -75,6 +74,7 @@ export default function ApprovalsPage() {
         setFeedback(`Invoice ${action} successfully!`);
         setSelectedInvoice(null);
         setDecisionComment("");
+        invalidateClientCache("/api/invoices");
         fetchInvoices();
       } else {
         toast.error("Approval Action Failed", data.error || "Action failed.");

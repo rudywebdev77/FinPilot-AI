@@ -1,8 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   Receipt,
@@ -45,83 +45,110 @@ const NAV_ITEMS: NavItem[] = [
 
 export function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { user, role, logout } = useAuth();
+  const [navigatingHref, setNavigatingHref] = useState<string | null>(null);
+
+  useEffect(() => {
+    setNavigatingHref(null);
+  }, [pathname]);
 
   const visibleNavItems = NAV_ITEMS.filter((item) => {
     if (!item.roles) return true;
     return item.roles.includes(role);
   });
 
+  // Preload all workspace pages in background on initial render for instant zero-delay switching
+  useEffect(() => {
+    visibleNavItems.forEach((item) => {
+      try {
+        router.prefetch(item.href);
+      } catch {}
+    });
+  }, [visibleNavItems, router]);
+
   return (
-    <aside className="w-64 bg-navy-900 border-r border-slate-800 flex flex-col h-screen select-none fixed left-0 top-0 z-30">
-      {/* Brand Header */}
-      <div className="h-16 flex items-center px-6 border-b border-slate-800/80 gap-3">
-        <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 via-indigo-500 to-blue-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
-          <Sparkles className="w-5 h-5 text-white" />
-        </div>
-        <div>
-          <span className="text-lg font-bold text-white tracking-tight flex items-center gap-1.5">
-            FinPilot <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">AI</span>
-          </span>
-          <p className="text-[10px] text-slate-400 font-medium">Smart Accounting</p>
-        </div>
-      </div>
-
-      {/* Navigation Links */}
-      <div className="flex-1 py-4 px-3 space-y-1 overflow-y-auto">
-        <div className="px-3 mb-2 flex items-center justify-between">
-          <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
-            Workspace
-          </p>
-          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 capitalize">
-            {role.replace("_", " ")}
-          </span>
+    <>
+      {/* Instant Top Navigation Progress Bar */}
+      {navigatingHref && (
+        <div className="fixed top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-500 z-50 animate-pulse pointer-events-none" />
+      )}
+      <aside className="w-64 bg-navy-900 border-r border-slate-800 flex flex-col h-screen select-none fixed left-0 top-0 z-30">
+        {/* Brand Header */}
+        <div className="h-16 flex items-center px-6 border-b border-slate-800/80 gap-3">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 via-indigo-500 to-blue-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+            <Sparkles className="w-5 h-5 text-white" />
+          </div>
+          <div>
+            <span className="text-lg font-bold text-white tracking-tight flex items-center gap-1.5">
+              FinPilot <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">AI</span>
+            </span>
+            <p className="text-[10px] text-slate-400 font-medium">Smart Accounting</p>
+          </div>
         </div>
 
-        {visibleNavItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href));
+        {/* Navigation Links */}
+        <div className="flex-1 py-4 px-3 space-y-1 overflow-y-auto">
+          <div className="px-3 mb-2 flex items-center justify-between">
+            <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+              Workspace
+            </p>
+            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 capitalize">
+              {role.replace("_", " ")}
+            </span>
+          </div>
 
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`flex items-center justify-between px-3.5 py-2.5 rounded-lg text-xs font-medium transition-all duration-200 group ${
-                isActive
-                  ? "bg-slate-800 text-white font-semibold shadow-inner"
-                  : item.highlight
-                  ? "text-emerald-400 hover:bg-emerald-950/40 hover:text-emerald-300 hover:translate-x-0.5"
-                  : "text-slate-300 hover:bg-slate-800/60 hover:text-white hover:translate-x-0.5"
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <Icon
-                  className={`w-4 h-4 transition-colors ${
-                    isActive
-                      ? "text-emerald-400"
-                      : item.highlight
-                      ? "text-emerald-400 group-hover:text-emerald-300"
-                      : "text-slate-400 group-hover:text-slate-200"
-                  }`}
-                />
-                <span>{item.name}</span>
-              </div>
+          {visibleNavItems.map((item) => {
+            const Icon = item.icon;
+            const isCurrent = pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href));
+            const isActive = navigatingHref === item.href || (navigatingHref === null && isCurrent);
 
-              {item.highlight && !isActive && (
-                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                  NEW
-                </span>
-              )}
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                prefetch={true}
+                onClick={() => {
+                  if (pathname !== item.href) {
+                    setNavigatingHref(item.href);
+                  }
+                }}
+                className={`flex items-center justify-between px-3.5 py-2.5 rounded-lg text-xs font-medium transition-all duration-150 group ${
+                  isActive
+                    ? "bg-slate-800 text-white font-semibold shadow-inner"
+                    : item.highlight
+                    ? "text-emerald-400 hover:bg-emerald-950/40 hover:text-emerald-300 hover:translate-x-0.5"
+                    : "text-slate-300 hover:bg-slate-800/60 hover:text-white hover:translate-x-0.5"
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <Icon
+                    className={`w-4 h-4 transition-colors ${
+                      isActive
+                        ? "text-emerald-400"
+                        : item.highlight
+                        ? "text-emerald-400 group-hover:text-emerald-300"
+                        : "text-slate-400 group-hover:text-slate-200"
+                    }`}
+                  />
+                  <span>{item.name}</span>
+                </div>
 
-              {item.ai && !isActive && (
-                <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                  COPILOT
-                </span>
-              )}
-            </Link>
-          );
-        })}
-      </div>
+                {item.highlight && !isActive && (
+                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                    NEW
+                  </span>
+                )}
+
+                {item.ai && !isActive && (
+                  <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                    COPILOT
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+        </div>
 
       {/* User & Logout Footer */}
       <div className="p-3 border-t border-slate-800 bg-navy-950/50">
@@ -154,5 +181,6 @@ export function Sidebar() {
         </div>
       </div>
     </aside>
+    </>
   );
 }
