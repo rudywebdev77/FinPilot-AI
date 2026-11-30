@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { ChevronDown, LogOut, Mail } from "lucide-react";
+import { LogOut, Mail } from "lucide-react";
 import { getRoleBadgeColor, getRoleDisplayName } from "@/lib/utils";
 
 export function RoleSwitcher() {
@@ -23,44 +23,26 @@ export function RoleSwitcher() {
   return (
     <div className="relative" ref={dropdownRef}>
       <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 transition-all shadow-xs text-left group"
+        className="relative flex items-center justify-center p-0.5 rounded-full hover:ring-2 hover:ring-slate-300 transition-all focus:outline-none group cursor-pointer"
+        title={user?.name || "Account Profile"}
+        aria-label="Account Profile"
       >
         <div className="relative">
           {user?.avatar ? (
             <img
               src={user.avatar}
               alt={user.name}
-              className="w-7 h-7 rounded-full object-cover ring-2 ring-slate-100"
+              className="w-9 h-9 rounded-full object-cover ring-2 ring-slate-200/90 group-hover:ring-slate-400 transition-all shadow-xs"
             />
           ) : (
-            <div className="w-7 h-7 rounded-full bg-slate-900 text-white flex items-center justify-center text-xs font-semibold">
+            <div className="w-9 h-9 rounded-full bg-slate-900 text-white flex items-center justify-center text-xs font-semibold ring-2 ring-slate-200/90 shadow-xs">
               {user?.name?.[0] || "U"}
             </div>
           )}
-          <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-500 rounded-full border-2 border-white" />
+          <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 rounded-full border-2 border-white ring-1 ring-emerald-400/20" />
         </div>
-
-        <div className="flex flex-col">
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs font-semibold text-slate-900 leading-tight">
-              {user?.name || "User"}
-            </span>
-            <span
-              className={`text-[10px] font-medium px-1.5 py-0.2 rounded border capitalize ${getRoleBadgeColor(
-                role
-              )}`}
-            >
-              {role.replace("_", " ")}
-            </span>
-          </div>
-        </div>
-
-        <ChevronDown
-          className={`w-4 h-4 text-slate-400 group-hover:text-slate-600 transition-transform duration-150 ml-1 ${
-            isOpen ? "rotate-180" : ""
-          }`}
-        />
       </button>
 
       {isOpen && (
