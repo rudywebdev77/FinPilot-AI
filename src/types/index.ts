@@ -185,6 +185,7 @@ export interface IApproval {
 export type AuditAction =
   | 'USER_LOGIN'
   | 'USER_CREATE'
+  | 'USER_UPDATE'
   | 'USER_DELETE'
   | 'VENDOR_CREATE'
   | 'VENDOR_UPDATE'
