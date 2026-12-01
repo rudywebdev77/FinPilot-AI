@@ -38,6 +38,7 @@ import {
 export default function DashboardPage() {
   const { role } = useAuth();
   const [invoices, setInvoices] = useState<IInvoice[]>([]);
+  const [activeUsersCount, setActiveUsersCount] = useState<number>(0);
   const [auditLogs, setAuditLogs] = useState<IAuditLog[]>([]);
   const [loading, setLoading] = useState(false);
   const [timeframe, setTimeframe] = useState<SpendingTimeframe>("monthly");
@@ -48,6 +49,12 @@ export default function DashboardPage() {
       if (invData?.success) {
         setInvoices(invData.invoices);
       }
+      if (role === "admin") {
+        const usrData = await fetchWithClientCache<{ success: boolean; users: any[] }>("/api/users");
+        if (usrData?.success && Array.isArray(usrData.users)) {
+          setActiveUsersCount(usrData.users.length);
+        }
+      }
     } catch (err) {
       console.error("Dashboard data load error:", err);
     } finally {
@@ -57,7 +64,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     fetchDashboardData();
-  }, []);
+  }, [role]);
 
   // Compute live KPIs
   const now = new Date();
@@ -82,6 +89,28 @@ export default function DashboardPage() {
       i.validationResult?.checks?.duplicateInvoiceNumber ||
       i.validationResult?.errors?.some((e) => e.toLowerCase().includes("duplicate"))
   );
+
+  const myUploadsToday = invoices.filter((i) => {
+    const d = new Date(i.createdAt);
+    return (
+      !isNaN(d.getTime()) &&
+      d.getFullYear() === now.getFullYear() &&
+      d.getMonth() === now.getMonth() &&
+      d.getDate() === now.getDate()
+    );
+  });
+
+  const approvedThisMonth = invoices.filter((i) => {
+    if (i.status !== "approved" && i.status !== "paid") return false;
+    const d = new Date(i.updatedAt || i.createdAt);
+    return (
+      !isNaN(d.getTime()) &&
+      d.getFullYear() === now.getFullYear() &&
+      d.getMonth() === now.getMonth()
+    );
+  });
+
+  const systemAlertsCount = discrepancyInvoices.length + overdueInvoices.length;
 
   const recentInvoices = invoices.slice(0, 5);
 
@@ -115,8 +144,12 @@ export default function DashboardPage() {
 
       <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
         {/* Key Metrics KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
-          {/* Card 1: Total Payables */}
+        <div
+          className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 ${
+            role === "admin" ? "xl:grid-cols-6" : "xl:grid-cols-5"
+          } gap-4 sm:gap-5`}
+        >
+          {/* Card 1: Total Payables (All roles) */}
           <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col justify-between">
             <div className="flex items-center justify-between text-slate-500 mb-2">
               <span className="text-xs font-semibold">Total Payables</span>
@@ -135,26 +168,28 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Card 2: Pending Approvals */}
-          <Link
-            href="/approvals"
-            className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col justify-between group"
-          >
-            <div className="flex items-center justify-between text-slate-500 mb-2">
-              <span className="text-xs font-semibold">Pending Approvals</span>
-              <div className="p-1.5 rounded-lg bg-amber-50 text-amber-600 group-hover:bg-amber-100">
-                <Clock className="w-4 h-4" />
+          {/* Card 2: Pending Approvals (Finance & Admin only) */}
+          {(role === "finance" || role === "admin") && (
+            <Link
+              href="/approvals"
+              className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col justify-between group"
+            >
+              <div className="flex items-center justify-between text-slate-500 mb-2">
+                <span className="text-xs font-semibold">Pending Approvals</span>
+                <div className="p-1.5 rounded-lg bg-amber-50 text-amber-600 group-hover:bg-amber-100">
+                  <Clock className="w-4 h-4" />
+                </div>
               </div>
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-slate-900 tracking-tight">
-                {pendingApprovals.length}
-              </p>
-              <p className="text-[11px] text-slate-500 mt-1">In approval routing</p>
-            </div>
-          </Link>
+              <div>
+                <p className="text-2xl font-bold text-slate-900 tracking-tight">
+                  {pendingApprovals.length}
+                </p>
+                <p className="text-[11px] text-slate-500 mt-1">In approval routing</p>
+              </div>
+            </Link>
+          )}
 
-          {/* Card 3: PO Discrepancies */}
+          {/* Card 3: PO Discrepancies (All roles) */}
           <Link
             href="/invoices"
             className={`rounded-2xl border p-5 shadow-sm hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col justify-between ${
@@ -179,7 +214,7 @@ export default function DashboardPage() {
             </div>
           </Link>
 
-          {/* Card 4: Overdue Invoices */}
+          {/* Card 4: Overdue Invoices (All roles) */}
           <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col justify-between">
             <div className="flex items-center justify-between text-slate-500 mb-2">
               <span className="text-xs font-semibold">Overdue Invoices</span>
@@ -195,21 +230,98 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Card 5: Duplicate Invoices */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col justify-between">
-            <div className="flex items-center justify-between text-slate-500 mb-2">
-              <span className="text-xs font-semibold">Duplicate Submissions</span>
-              <div className="p-1.5 rounded-lg bg-blue-50 text-blue-600">
-                <Copy className="w-4 h-4" />
+          {/* Card 5: Duplicate Submissions (Accountant & Admin only) */}
+          {(role === "accountant" || role === "admin") && (
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col justify-between">
+              <div className="flex items-center justify-between text-slate-500 mb-2">
+                <span className="text-xs font-semibold">Duplicate Submissions</span>
+                <div className="p-1.5 rounded-lg bg-blue-50 text-blue-600">
+                  <Copy className="w-4 h-4" />
+                </div>
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-slate-900 tracking-tight">
+                  {duplicateInvoices.length}
+                </p>
+                <p className="text-[11px] text-blue-600 font-medium mt-1">Blocked automatically</p>
               </div>
             </div>
-            <div>
-              <p className="text-2xl font-bold text-slate-900 tracking-tight">
-                {duplicateInvoices.length}
-              </p>
-              <p className="text-[11px] text-blue-600 font-medium mt-1">Blocked automatically</p>
-            </div>
-          </div>
+          )}
+
+          {/* Role-Specific Card: Accountant -> My Uploads Today */}
+          {role === "accountant" && (
+            <Link
+              href="/invoices/upload"
+              className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col justify-between group"
+            >
+              <div className="flex items-center justify-between text-slate-500 mb-2">
+                <span className="text-xs font-semibold">My Uploads Today</span>
+                <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 group-hover:bg-emerald-100">
+                  <UploadCloud className="w-4 h-4" />
+                </div>
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-slate-900 tracking-tight">
+                  {myUploadsToday.length}
+                </p>
+                <p className="text-[11px] text-emerald-600 font-medium mt-1">
+                  Uploaded today
+                </p>
+              </div>
+            </Link>
+          )}
+
+          {/* Role-Specific Card: Finance -> Approved This Month */}
+          {role === "finance" && (
+            <Link
+              href="/reports"
+              className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col justify-between group"
+            >
+              <div className="flex items-center justify-between text-slate-500 mb-2">
+                <span className="text-xs font-semibold">Approved This Month</span>
+                <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 group-hover:bg-emerald-100">
+                  <CheckCircle2 className="w-4 h-4" />
+                </div>
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-slate-900 tracking-tight">
+                  {approvedThisMonth.length}
+                </p>
+                <p className="text-[11px] text-emerald-600 font-medium mt-1">
+                  Processed this month
+                </p>
+              </div>
+            </Link>
+          )}
+
+          {/* Role-Specific Card: Admin -> Active Users / System Alerts */}
+          {role === "admin" && (
+            <Link
+              href="/users"
+              className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col justify-between group"
+            >
+              <div className="flex items-center justify-between text-slate-500 mb-2">
+                <span className="text-xs font-semibold">Active Users</span>
+                <div className="p-1.5 rounded-lg bg-purple-50 text-purple-600 group-hover:bg-purple-100">
+                  <Users className="w-4 h-4" />
+                </div>
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-slate-900 tracking-tight">
+                  {activeUsersCount}
+                </p>
+                <p
+                  className={`text-[11px] font-medium mt-1 ${
+                    systemAlertsCount > 0 ? "text-amber-600" : "text-emerald-600"
+                  }`}
+                >
+                  {systemAlertsCount > 0
+                    ? `${systemAlertsCount} system alert${systemAlertsCount === 1 ? "" : "s"}`
+                    : "All systems normal"}
+                </p>
+              </div>
+            </Link>
+          )}
         </div>
 
         {/* Charts & Visual Analytics Section */}
