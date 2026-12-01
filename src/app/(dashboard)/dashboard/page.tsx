@@ -22,6 +22,7 @@ import { formatCurrency, formatDate, getStatusBadgeClasses, getRoleBadgeColor } 
 import { IInvoice, IAuditLog } from "@/types";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { fetchWithClientCache } from "@/lib/clientCache";
+import { computeSpendingTrend, SpendingTimeframe } from "@/lib/analytics/spendingTrend";
 import {
   AreaChart,
   Area,
@@ -37,6 +38,7 @@ export default function DashboardPage() {
   const [invoices, setInvoices] = useState<IInvoice[]>([]);
   const [auditLogs, setAuditLogs] = useState<IAuditLog[]>([]);
   const [loading, setLoading] = useState(false);
+  const [timeframe, setTimeframe] = useState<SpendingTimeframe>("monthly");
 
   const fetchDashboardData = async () => {
     try {
@@ -81,14 +83,26 @@ export default function DashboardPage() {
 
   const recentInvoices = invoices.slice(0, 5);
 
-  const chartData = [
-    { month: "Jun", spend: 18500 },
-    { month: "Jul", spend: 22400 },
-    { month: "Aug", spend: 19800 },
-    { month: "Sep", spend: 31200 },
-    { month: "Oct", spend: 27900 },
-    { month: "Nov", spend: totalPayable || 35100 },
-  ];
+  const chartData = computeSpendingTrend(invoices, timeframe);
+
+  const timeframeMeta: Record<SpendingTimeframe, { title: string; subtitle: string }> = {
+    daily: {
+      title: "Daily Spending Trend",
+      subtitle: "Summary of your daily payment volume (last 15 days).",
+    },
+    weekly: {
+      title: "Weekly Spending Trend",
+      subtitle: "Summary of your weekly payment volume (last 8 weeks).",
+    },
+    monthly: {
+      title: "Monthly Spending Trend",
+      subtitle: "Summary of your monthly payment volume (last 6 months).",
+    },
+    yearly: {
+      title: "Yearly Spending Trend",
+      subtitle: "Summary of your annual payment volume.",
+    },
+  };
 
   return (
     <div>
@@ -198,25 +212,38 @@ export default function DashboardPage() {
 
         {/* Charts & Visual Analytics Section */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          {/* Main Chart: Monthly Spending Trend */}
+          {/* Main Chart: Spending Trend */}
           <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm hover:shadow-md transition-shadow duration-200 space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">
-                  Monthly Spending Trend
+                  {timeframeMeta[timeframe].title}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Summary of your monthly payment volume.
+                  {timeframeMeta[timeframe].subtitle}
                 </p>
               </div>
-              <span className="text-xs font-semibold text-slate-700 bg-slate-100 px-3 py-1 rounded-lg">
-                Last 6 Months
-              </span>
+              <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+                {(["daily", "weekly", "monthly", "yearly"] as SpendingTimeframe[]).map((tf) => (
+                  <button
+                    key={tf}
+                    type="button"
+                    onClick={() => setTimeframe(tf)}
+                    className={`px-3 py-1 rounded-lg text-xs font-semibold capitalize transition-all duration-150 ${
+                      timeframe === tf
+                        ? "bg-white text-slate-900 shadow-xs"
+                        : "text-slate-500 hover:text-slate-700"
+                    }`}
+                  >
+                    {tf}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="h-72 w-full pt-4">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
                   <defs>
                     <linearGradient id="spendGradient" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
@@ -225,7 +252,7 @@ export default function DashboardPage() {
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                   <XAxis
-                    dataKey="month"
+                    dataKey="label"
                     tickLine={false}
                     axisLine={false}
                     tick={{ fill: "#64748b", fontSize: 12 }}
@@ -234,10 +261,19 @@ export default function DashboardPage() {
                     tickLine={false}
                     axisLine={false}
                     tick={{ fill: "#64748b", fontSize: 12 }}
-                    tickFormatter={(val) => `$${val / 1000}k`}
+                    tickFormatter={(val) =>
+                      val >= 1000
+                        ? `$${(val / 1000).toFixed(val % 1000 === 0 ? 0 : 1)}k`
+                        : `$${val}`
+                    }
                   />
                   <Tooltip
-                    formatter={(value: any) => [formatCurrency(Number(value)), "Spend"]}
+                    formatter={(value: any, _name: any, item: any) => [
+                      `${formatCurrency(Number(value))} (${item?.payload?.invoices ?? 0} invoice${
+                        item?.payload?.invoices === 1 ? "" : "s"
+                      })`,
+                      "Spend",
+                    ]}
                     contentStyle={{
                       backgroundColor: "#0f172a",
                       color: "#fff",

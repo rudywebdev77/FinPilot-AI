@@ -3,6 +3,7 @@ import { mockStore } from "@/lib/db/mockStore";
 import { Invoice } from "@/lib/models/Invoice";
 import { Vendor } from "@/lib/models/Vendor";
 import { connectToDatabase } from "@/lib/db/mongodb";
+import { computeSpendingTrend } from "@/lib/analytics/spendingTrend";
 
 export async function GET() {
   try {
@@ -56,14 +57,11 @@ export async function GET() {
       return !isNaN(d.getTime()) && d < now && i.status !== "paid";
     });
 
-    const monthlyTrend = [
-      { month: "Jun", spending: 18500, invoices: 6 },
-      { month: "Jul", spending: 22400, invoices: 8 },
-      { month: "Aug", spending: 19800, invoices: 7 },
-      { month: "Sep", spending: 31200, invoices: 11 },
-      { month: "Oct", spending: 27900, invoices: 9 },
-      { month: "Nov", spending: 35100, invoices: invoices.length },
-    ];
+    const monthlyTrend = computeSpendingTrend(invoices, "monthly").map((pt) => ({
+      month: pt.label,
+      spending: pt.spend,
+      invoices: pt.invoices,
+    }));
 
     return NextResponse.json({
       success: true,
