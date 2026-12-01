@@ -27,16 +27,23 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  let userAvatar = undefined;
+  let userAvatar: string | undefined = undefined;
+  let foundInDb = false;
   const conn = await connectToDatabase();
   if (conn) {
     try {
-      const dbUser = await User.findById(authPayload.userId);
-      if (dbUser) userAvatar = dbUser.avatar;
+      const query = mongoose.Types.ObjectId.isValid(authPayload.userId)
+        ? { _id: authPayload.userId }
+        : { email: authPayload.email };
+      const dbUser = await User.findOne(query);
+      if (dbUser) {
+        foundInDb = true;
+        userAvatar = dbUser.avatar;
+      }
     } catch {}
   }
 
-  if (!userAvatar) {
+  if (!foundInDb && !userAvatar) {
     const mockUser = mockStore.findUserById(authPayload.userId);
     if (mockUser) userAvatar = mockUser.avatar;
   }
@@ -85,7 +92,33 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: "Department is required." }, { status: 400 });
     }
 
+    const hasAvatarField = typeof body.avatar === "string";
+    let nextAvatar: string | undefined = undefined;
+    if (hasAvatarField) {
+      const rawAvatar = body.avatar.trim();
+      if (
+        rawAvatar !== "" &&
+        !rawAvatar.startsWith("data:image/") &&
+        !rawAvatar.startsWith("http://") &&
+        !rawAvatar.startsWith("https://")
+      ) {
+        return NextResponse.json({ error: "Invalid image format." }, { status: 400 });
+      }
+      if (rawAvatar.length > 350000) {
+        return NextResponse.json(
+          { error: "Profile image is too large. Please choose a smaller image." },
+          { status: 400 }
+        );
+      }
+      nextAvatar = rawAvatar;
+    }
+
     let userAvatar: string | undefined = mockStore.findUserById(userId)?.avatar;
+
+    const updateFields: Record<string, any> = { name, email, department };
+    if (hasAvatarField) {
+      updateFields.avatar = nextAvatar;
+    }
 
     const conn = await connectToDatabase();
     if (conn) {
@@ -107,10 +140,12 @@ export async function PATCH(req: NextRequest) {
 
       const dbUser = await User.findOneAndUpdate(
         query,
-        { name, email, department },
+        updateFields,
         { new: true }
       );
-      if (dbUser?.avatar) {
+      if (hasAvatarField) {
+        userAvatar = nextAvatar;
+      } else if (dbUser?.avatar) {
         userAvatar = dbUser.avatar;
       }
     }
@@ -128,7 +163,10 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
-    mockStore.updateUser(userId, { name, email, department });
+    mockStore.updateUser(userId, updateFields);
+    if (hasAvatarField) {
+      userAvatar = nextAvatar;
+    }
 
     const token = signToken({
       userId,

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Topbar } from "@/components/layout/Topbar";
 import {
   Sliders,
@@ -16,6 +16,8 @@ import {
   Smartphone,
   LogOut,
   CheckCircle2,
+  Camera,
+  Trash2,
 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { getRoleDisplayName, getRoleBadgeColor } from "@/lib/utils";
@@ -64,6 +66,8 @@ export default function SettingsPage() {
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [department, setDepartment] = useState("");
+  const [avatar, setAvatar] = useState<string>("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -90,6 +94,7 @@ export default function SettingsPage() {
     if (user?.name) setDisplayName(user.name);
     if (user?.email) setEmail(user.email);
     if (user?.department) setDepartment(user.department);
+    setAvatar(user?.avatar || "");
   }, [user]);
 
   useEffect(() => {
@@ -103,6 +108,40 @@ export default function SettingsPage() {
     }
   }, [activeTab]);
 
+  function handleAvatarSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setSaveError("Please select an image file (PNG, JPG, WEBP).");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setSaveError("Image size must be under 5MB.");
+      return;
+    }
+    setSaveError(null);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 256;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        setAvatar(canvas.toDataURL("image/jpeg", 0.85));
+      };
+      img.src = reader.result as string;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  }
+
   async function handleSaveGeneral() {
     setSaveError(null);
     setSaved(false);
@@ -111,7 +150,7 @@ export default function SettingsPage() {
       const res = await fetch("/api/auth/me", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: displayName, email, department }),
+        body: JSON.stringify({ name: displayName, email, department, avatar }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -186,7 +225,54 @@ export default function SettingsPage() {
                   <User className="w-4 h-4 text-slate-700" />
                   <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Profile Information</h4>
                 </div>
-                <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="p-6 space-y-6">
+                  {/* Profile Photo */}
+                  <div className="flex items-center gap-4 pb-6 border-b border-slate-100">
+                    {avatar ? (
+                      <img
+                        src={avatar}
+                        alt={displayName || "Profile"}
+                        className="w-16 h-16 rounded-full object-cover ring-2 ring-slate-200 flex-shrink-0"
+                      />
+                    ) : (
+                      <div className="w-16 h-16 rounded-full bg-slate-800 text-white flex items-center justify-center text-xl font-bold ring-2 ring-slate-200 flex-shrink-0">
+                        {displayName?.[0]?.toUpperCase() || "U"}
+                      </div>
+                    )}
+                    <div className="space-y-1.5">
+                      <p className="text-xs font-semibold text-slate-700">Profile Photo</p>
+                      <div className="flex items-center gap-2">
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept="image/*"
+                          onChange={handleAvatarSelect}
+                          className="hidden"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors"
+                        >
+                          <Camera className="w-3.5 h-3.5" />
+                          Upload Photo
+                        </button>
+                        {avatar && (
+                          <button
+                            type="button"
+                            onClick={() => setAvatar("")}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700 transition-colors"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-slate-400">PNG, JPG or WEBP (max 5MB)</p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div>
                     <label className="block text-xs font-semibold text-slate-600 mb-1.5">Display Name</label>
                     <input
@@ -224,6 +310,7 @@ export default function SettingsPage() {
                         {getRoleDisplayName(role)}
                       </span>
                     </div>
+                  </div>
                   </div>
                 </div>
               </div>
