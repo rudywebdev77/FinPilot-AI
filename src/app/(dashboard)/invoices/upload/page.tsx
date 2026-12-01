@@ -220,7 +220,7 @@ export default function UploadInvoicePage() {
         subtitle="Upload an invoice to automatically extract and verify details."
       />
 
-      <div className="p-8 max-w-7xl mx-auto space-y-6">
+      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
         {/* Drag and Drop Zone if no extraction yet */}
         {!extractedData && (
           <div className="bg-white rounded-2xl border-2 border-dashed border-slate-200 p-12 text-center hover:border-slate-400 transition-colors cursor-pointer group relative">

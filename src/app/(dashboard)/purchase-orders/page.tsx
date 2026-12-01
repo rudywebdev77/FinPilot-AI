@@ -176,7 +176,7 @@ export default function PurchaseOrdersPage() {
         subtitle="View and manage purchase orders to match with invoices."
       />
 
-      <div className="p-8 max-w-7xl mx-auto space-y-6">
+      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
         {/* Controls: Search, Filter Tabs, and Create Button */}
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
@@ -221,7 +221,7 @@ export default function PurchaseOrdersPage() {
             </button>
           </div>
 
-          <div className="flex items-center gap-3 w-full lg:w-auto">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 w-full lg:w-auto">
             <div className="relative flex-1 sm:w-80">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input

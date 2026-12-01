@@ -320,7 +320,7 @@ export default function VendorsPage() {
         subtitle="Manage your vendor list, payment terms, and status."
       />
 
-      <div className="p-8 max-w-7xl mx-auto space-y-6">
+      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
         {/* Controls Bar: Search, Status Filters, Add Button */}
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">

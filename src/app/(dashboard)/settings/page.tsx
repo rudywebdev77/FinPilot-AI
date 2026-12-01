@@ -198,9 +198,9 @@ export default function SettingsPage() {
           subtitle="Manage your account, notifications, and system configuration."
         />
 
-        <div className="p-8 max-w-5xl mx-auto">
+        <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto">
           {/* Tabs */}
-          <div className="flex gap-1 bg-slate-100 p-1 rounded-xl mb-7 w-fit">
+          <div className="flex flex-wrap gap-1 bg-slate-100 p-1 rounded-xl mb-6 w-full sm:w-fit">
             {TABS.map((tab) => (
               <button
                 key={tab.id}

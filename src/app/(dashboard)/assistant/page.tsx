@@ -205,7 +205,7 @@ export default function AssistantPage() {
         subtitle="Ask questions about your invoices, bills, and spending."
       />
 
-      <div className="flex-1 p-6 md:p-8 max-w-6xl mx-auto w-full flex flex-col min-h-0 gap-4">
+      <div className="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto w-full flex flex-col min-h-0 gap-4">
         {/* Ledger Intelligence Status Header */}
         <div className="bg-white/90 backdrop-blur-md px-5 py-3 rounded-2xl border border-slate-200/90 shadow-sm flex items-center justify-between gap-3 flex-shrink-0">
           <div className="flex items-center gap-2">

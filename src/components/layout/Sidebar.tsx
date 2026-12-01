@@ -16,8 +16,10 @@ import {
   LogOut,
   Sparkles,
   Users,
+  X,
 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useSidebar } from "@/components/layout/SidebarContext";
 import { UserRole } from "@/types";
 
 interface NavItem {
@@ -47,10 +49,12 @@ export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, role, logout } = useAuth();
+  const { isOpen, close } = useSidebar();
   const [navigatingHref, setNavigatingHref] = useState<string | null>(null);
 
   useEffect(() => {
     setNavigatingHref(null);
+    close();
   }, [pathname]);
 
   const visibleNavItems = NAV_ITEMS.filter((item) => {
@@ -73,23 +77,46 @@ export function Sidebar() {
       {navigatingHref && (
         <div className="fixed top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-500 z-50 animate-pulse pointer-events-none" />
       )}
-      <aside className="w-64 bg-navy-900 border-r border-slate-800 flex flex-col h-screen select-none fixed left-0 top-0 z-30">
+      {/* Mobile / Tablet Backdrop */}
+      {isOpen && (
+        <div
+          onClick={close}
+          className="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs lg:hidden"
+          aria-hidden="true"
+        />
+      )}
+
+      <aside
+        className={`w-64 bg-navy-900 border-r border-slate-800 flex flex-col h-screen select-none fixed left-0 top-0 z-50 transform transition-transform duration-200 ease-in-out ${
+          isOpen ? "translate-x-0" : "-translate-x-full"
+        } lg:translate-x-0`}
+      >
         {/* Brand Header */}
-        <div className="h-16 flex items-center px-6 border-b border-slate-800/80 gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 via-indigo-500 to-blue-500 flex items-center justify-center shadow-lg shadow-emerald-500/20 flex-shrink-0">
-            <Sparkles className="w-5 h-5 text-white" />
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-xl font-extrabold tracking-tight leading-none">
-              <span className="text-white">Fin</span>
-              <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-indigo-400 bg-clip-text text-transparent">
-                Pilot
+        <div className="h-16 flex items-center justify-between px-6 border-b border-slate-800/80 gap-2">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 via-indigo-500 to-blue-500 flex items-center justify-center shadow-lg shadow-emerald-500/20 flex-shrink-0">
+              <Sparkles className="w-5 h-5 text-white" />
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-xl font-extrabold tracking-tight leading-none">
+                <span className="text-white">Fin</span>
+                <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-indigo-400 bg-clip-text text-transparent">
+                  Pilot
+                </span>
               </span>
-            </span>
-            <span className="text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-md bg-gradient-to-r from-emerald-500/20 to-indigo-500/20 text-emerald-300 border border-emerald-400/30 shadow-xs">
-              AI
-            </span>
+              <span className="text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-md bg-gradient-to-r from-emerald-500/20 to-indigo-500/20 text-emerald-300 border border-emerald-400/30 shadow-xs">
+                AI
+              </span>
+            </div>
           </div>
+          <button
+            type="button"
+            onClick={close}
+            aria-label="Close navigation menu"
+            className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
 
         {/* Navigation Links */}
@@ -117,6 +144,7 @@ export function Sidebar() {
                   if (pathname !== item.href) {
                     setNavigatingHref(item.href);
                   }
+                  close();
                 }}
                 className={`flex items-center justify-between px-3.5 py-2.5 rounded-lg text-xs font-medium transition-all duration-150 group ${
                   isActive
