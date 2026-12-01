@@ -76,14 +76,19 @@ export function Sidebar() {
       <aside className="w-64 bg-navy-900 border-r border-slate-800 flex flex-col h-screen select-none fixed left-0 top-0 z-30">
         {/* Brand Header */}
         <div className="h-16 flex items-center px-6 border-b border-slate-800/80 gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 via-indigo-500 to-blue-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 via-indigo-500 to-blue-500 flex items-center justify-center shadow-lg shadow-emerald-500/20 flex-shrink-0">
             <Sparkles className="w-5 h-5 text-white" />
           </div>
-          <div>
-            <span className="text-lg font-bold text-white tracking-tight flex items-center gap-1.5">
-              FinPilot <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">AI</span>
+          <div className="flex items-center gap-2">
+            <span className="text-xl font-extrabold tracking-tight leading-none">
+              <span className="text-white">Fin</span>
+              <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-indigo-400 bg-clip-text text-transparent">
+                Pilot
+              </span>
             </span>
-            <p className="text-[10px] text-slate-400 font-medium">Smart Accounting</p>
+            <span className="text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-md bg-gradient-to-r from-emerald-500/20 to-indigo-500/20 text-emerald-300 border border-emerald-400/30 shadow-xs">
+              AI
+            </span>
           </div>
         </div>
 
