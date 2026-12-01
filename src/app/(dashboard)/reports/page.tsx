@@ -79,11 +79,7 @@ export default function ReportsPage() {
 
       <div className="p-8 max-w-7xl mx-auto space-y-6">
         {/* Header Action */}
-        <div className="flex items-center justify-between">
-          <p className="text-xs text-slate-500">
-            Real-time aggregate data as of {new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}.
-          </p>
-
+        <div className="flex items-center justify-end">
           <button
             onClick={handleExportCSV}
             className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors"
