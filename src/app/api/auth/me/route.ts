@@ -74,7 +74,16 @@ export async function PATCH(req: NextRequest) {
     const userId = authPayload?.userId || fallbackUser?._id || "usr_admin_01";
     const oldEmail = authPayload?.email || fallbackUser?.email || "";
     const role = authPayload?.role || fallbackUser?.role || "admin";
-    const department = authPayload?.department || fallbackUser?.department || "Accounting";
+    const existingDepartment =
+      authPayload?.department || fallbackUser?.department || "Accounting";
+    const department =
+      typeof body.department === "string"
+        ? body.department.trim()
+        : existingDepartment;
+
+    if (!department) {
+      return NextResponse.json({ error: "Department is required." }, { status: 400 });
+    }
 
     let userAvatar: string | undefined = mockStore.findUserById(userId)?.avatar;
 
@@ -98,7 +107,7 @@ export async function PATCH(req: NextRequest) {
 
       const dbUser = await User.findOneAndUpdate(
         query,
-        { name, email },
+        { name, email, department },
         { new: true }
       );
       if (dbUser?.avatar) {
@@ -119,7 +128,7 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
-    mockStore.updateUser(userId, { name, email });
+    mockStore.updateUser(userId, { name, email, department });
 
     const token = signToken({
       userId,

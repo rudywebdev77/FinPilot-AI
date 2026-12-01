@@ -79,11 +79,15 @@ class MockDatabase {
     return this.users.length < initialLen;
   }
 
-  updateUser(id: string, updates: Partial<Pick<IUser, "name" | "email">>): IUser | undefined {
+  updateUser(
+    id: string,
+    updates: Partial<Pick<IUser, "name" | "email" | "department">>
+  ): IUser | undefined {
     const target = this.users.find((u) => u._id === id);
     if (!target) return undefined;
     if (updates.name !== undefined) target.name = updates.name.trim();
     if (updates.email !== undefined) target.email = updates.email.toLowerCase().trim();
+    if (updates.department !== undefined) target.department = updates.department.trim();
     target.updatedAt = new Date().toISOString();
     return target;
   }

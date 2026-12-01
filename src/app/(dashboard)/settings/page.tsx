@@ -63,6 +63,7 @@ export default function SettingsPage() {
   // General settings state
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
+  const [department, setDepartment] = useState("");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -88,6 +89,7 @@ export default function SettingsPage() {
   useEffect(() => {
     if (user?.name) setDisplayName(user.name);
     if (user?.email) setEmail(user.email);
+    if (user?.department) setDepartment(user.department);
   }, [user]);
 
   useEffect(() => {
@@ -109,7 +111,7 @@ export default function SettingsPage() {
       const res = await fetch("/api/auth/me", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: displayName, email }),
+        body: JSON.stringify({ name: displayName, email, department }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -203,6 +205,16 @@ export default function SettingsPage() {
                       onChange={(e) => setEmail(e.target.value)}
                       className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
                       placeholder="your@email.com"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1.5">Department / Title</label>
+                    <input
+                      type="text"
+                      value={department}
+                      onChange={(e) => setDepartment(e.target.value)}
+                      className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                      placeholder="e.g. Executive & Systems"
                     />
                   </div>
                   <div>
