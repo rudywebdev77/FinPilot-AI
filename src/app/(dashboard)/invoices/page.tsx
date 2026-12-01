@@ -32,17 +32,47 @@ export default function InvoicesPage() {
   const [invoiceToDelete, setInvoiceToDelete] = useState<IInvoice | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const f = new URLSearchParams(window.location.search).get("filter");
+      if (f && ["overdue", "discrepancy", "duplicates", "pending_approval", "approved", "paid", "rejected"].includes(f)) {
+        setStatusFilter(f);
+      }
+    }
+  }, []);
+
   const fetchInvoices = async () => {
     try {
+      const isSpecialFilter = ["overdue", "discrepancy", "duplicates"].includes(statusFilter);
       let url = "/api/invoices";
       const params = new URLSearchParams();
-      if (statusFilter !== "all") params.append("status", statusFilter);
+      if (!isSpecialFilter && statusFilter !== "all") params.append("status", statusFilter);
       if (searchQuery) params.append("search", searchQuery);
       if (params.toString()) url += `?${params.toString()}`;
 
       const data = await fetchWithClientCache<{ success: boolean; invoices: IInvoice[] }>(url);
       if (data?.success) {
-        setInvoices(data.invoices);
+        let list = data.invoices;
+        if (statusFilter === "overdue") {
+          const now = new Date();
+          list = list.filter((i) => {
+            const d = new Date(i.dueDate);
+            return !isNaN(d.getTime()) && d < now && i.status !== "paid";
+          });
+        } else if (statusFilter === "discrepancy") {
+          list = list.filter(
+            (i) =>
+              i.poMatchResult?.status === "over_po" ||
+              (i.poMatchResult?.difference && i.poMatchResult.difference > 0)
+          );
+        } else if (statusFilter === "duplicates") {
+          list = list.filter(
+            (i) =>
+              i.validationResult?.checks?.duplicateInvoiceNumber ||
+              i.validationResult?.errors?.some((e) => e.toLowerCase().includes("duplicate"))
+          );
+        }
+        setInvoices(list);
       }
     } catch (err) {
       console.error("Failed to load invoices:", err);
@@ -92,7 +122,7 @@ export default function InvoicesPage() {
         {/* Header Actions */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
-            {["all", "pending_approval", "approved", "paid", "rejected"].map((tab) => (
+            {["all", "pending_approval", "approved", "paid", "rejected", "overdue"].map((tab) => (
               <button
                 key={tab}
                 onClick={() => setStatusFilter(tab)}
@@ -105,6 +135,14 @@ export default function InvoicesPage() {
                 {tab.replace("_", " ")}
               </button>
             ))}
+            {(statusFilter === "discrepancy" || statusFilter === "duplicates") && (
+              <button
+                onClick={() => setStatusFilter("all")}
+                className="px-3.5 py-1.5 rounded-lg text-xs font-semibold capitalize bg-amber-100 text-amber-900 border border-amber-300"
+              >
+                {statusFilter} ×
+              </button>
+            )}
           </div>
 
           <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 w-full sm:w-auto">
