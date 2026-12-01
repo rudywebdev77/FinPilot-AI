@@ -17,6 +17,8 @@ import {
   UploadCloud,
   Sparkles,
   Building2,
+  BarChart3,
+  Users,
 } from "lucide-react";
 import { formatCurrency, formatDate, getStatusBadgeClasses, getRoleBadgeColor } from "@/lib/utils";
 import { IInvoice, IAuditLog } from "@/types";
@@ -309,16 +311,57 @@ export default function DashboardPage() {
               </p>
 
               <div className="space-y-3">
-                <Link
-                  href="/invoices/upload"
-                  className="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-xs flex items-center justify-between transition-colors shadow-md"
-                >
-                  <div className="flex items-center gap-2">
-                    <UploadCloud className="w-4 h-4" />
-                    <span>Upload Invoice</span>
-                  </div>
-                  <ChevronRight className="w-4 h-4" />
-                </Link>
+                {(role === "accountant" || role === "admin") && (
+                  <Link
+                    href="/invoices/upload"
+                    className="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-xs flex items-center justify-between transition-colors shadow-md"
+                  >
+                    <div className="flex items-center gap-2">
+                      <UploadCloud className="w-4 h-4" />
+                      <span>Upload Invoice</span>
+                    </div>
+                    <ChevronRight className="w-4 h-4" />
+                  </Link>
+                )}
+
+                {(role === "finance" || role === "admin") && (
+                  <Link
+                    href="/approvals"
+                    className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700/80 text-slate-200 font-semibold text-xs flex items-center justify-between transition-colors border border-slate-700"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Clock className="w-4 h-4 text-amber-400" />
+                      <span>Pending Approvals ({pendingApprovals.length})</span>
+                    </div>
+                    <ChevronRight className="w-4 h-4" />
+                  </Link>
+                )}
+
+                {role === "finance" && (
+                  <Link
+                    href="/reports"
+                    className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700/80 text-slate-200 font-semibold text-xs flex items-center justify-between transition-colors border border-slate-700"
+                  >
+                    <div className="flex items-center gap-2">
+                      <BarChart3 className="w-4 h-4 text-emerald-400" />
+                      <span>Reports</span>
+                    </div>
+                    <ChevronRight className="w-4 h-4" />
+                  </Link>
+                )}
+
+                {role === "admin" && (
+                  <Link
+                    href="/users"
+                    className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700/80 text-slate-200 font-semibold text-xs flex items-center justify-between transition-colors border border-slate-700"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Users className="w-4 h-4 text-sky-400" />
+                      <span>Users</span>
+                    </div>
+                    <ChevronRight className="w-4 h-4" />
+                  </Link>
+                )}
 
                 <Link
                   href="/assistant"
@@ -327,17 +370,6 @@ export default function DashboardPage() {
                   <div className="flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-indigo-400" />
                     <span>Ask AI Assistant</span>
-                  </div>
-                  <ChevronRight className="w-4 h-4" />
-                </Link>
-
-                <Link
-                  href="/approvals"
-                  className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700/80 text-slate-200 font-semibold text-xs flex items-center justify-between transition-colors border border-slate-700"
-                >
-                  <div className="flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-amber-400" />
-                    <span>Pending Approvals ({pendingApprovals.length})</span>
                   </div>
                   <ChevronRight className="w-4 h-4" />
                 </Link>
