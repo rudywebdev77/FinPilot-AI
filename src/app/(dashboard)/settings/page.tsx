@@ -8,9 +8,6 @@ import {
   Bell,
   ShieldCheck,
   User,
-  Mail,
-  Globe,
-  Clock,
   Save,
   BellRing,
   BellOff,
@@ -65,8 +62,6 @@ export default function SettingsPage() {
 
   // General settings state
   const [displayName, setDisplayName] = useState("");
-  const [timezone, setTimezone] = useState("Asia/Karachi");
-  const [language, setLanguage] = useState("en");
   const [saved, setSaved] = useState(false);
 
   // Notification toggles
@@ -193,40 +188,6 @@ export default function SettingsPage() {
                         {getRoleDisplayName(role)}
                       </span>
                     </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Preferences */}
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                <div className="p-4 border-b border-slate-200 bg-slate-50 flex items-center gap-2">
-                  <Globe className="w-4 h-4 text-slate-700" />
-                  <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Regional Preferences</h4>
-                </div>
-                <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1.5">Language</label>
-                    <select
-                      value={language}
-                      onChange={(e) => setLanguage(e.target.value)}
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    >
-                      <option value="en">English</option>
-                      <option value="ur">Urdu</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1.5">Timezone</label>
-                    <select
-                      value={timezone}
-                      onChange={(e) => setTimezone(e.target.value)}
-                      className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    >
-                      <option value="Asia/Karachi">Asia/Karachi (PKT, UTC+5)</option>
-                      <option value="America/New_York">America/New York (EST, UTC-5)</option>
-                      <option value="Europe/London">Europe/London (GMT, UTC+0)</option>
-                      <option value="Asia/Dubai">Asia/Dubai (GST, UTC+4)</option>
-                    </select>
                   </div>
                 </div>
               </div>
