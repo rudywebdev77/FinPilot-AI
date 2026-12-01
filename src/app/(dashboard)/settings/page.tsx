@@ -53,7 +53,7 @@ function Toggle({
 }
 
 export default function SettingsPage() {
-  const { user, role } = useAuth();
+  const { user, role, refreshUser } = useAuth();
   const [activeTab, setActiveTab] = useState<Tab>("general");
 
   // Approval rules state
@@ -62,7 +62,10 @@ export default function SettingsPage() {
 
   // General settings state
   const [displayName, setDisplayName] = useState("");
+  const [email, setEmail] = useState("");
+  const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Notification toggles
   const [notifs, setNotifs] = useState({
@@ -84,6 +87,7 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (user?.name) setDisplayName(user.name);
+    if (user?.email) setEmail(user.email);
   }, [user]);
 
   useEffect(() => {
@@ -97,9 +101,29 @@ export default function SettingsPage() {
     }
   }, [activeTab]);
 
-  function handleSaveGeneral() {
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+  async function handleSaveGeneral() {
+    setSaveError(null);
+    setSaved(false);
+    setSaving(true);
+    try {
+      const res = await fetch("/api/auth/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: displayName, email }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setSaveError(data.error || "Profile update failed.");
+        return;
+      }
+      await refreshUser();
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+    } catch {
+      setSaveError("Failed to save changes.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   function handleChangePassword(e: React.FormEvent) {
@@ -175,11 +199,11 @@ export default function SettingsPage() {
                     <label className="block text-xs font-semibold text-slate-600 mb-1.5">Email Address</label>
                     <input
                       type="email"
-                      value={user?.email || ""}
-                      disabled
-                      className="w-full border border-slate-100 rounded-lg px-3 py-2 text-sm text-slate-400 bg-slate-50 cursor-not-allowed"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                      placeholder="your@email.com"
                     />
-                    <p className="text-[11px] text-slate-400 mt-1">Email change nahi ki ja sakti.</p>
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-600 mb-1.5">Role</label>
@@ -196,14 +220,20 @@ export default function SettingsPage() {
               <div className="flex items-center gap-3">
                 <button
                   onClick={handleSaveGeneral}
-                  className="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors"
+                  disabled={saving}
+                  className="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 disabled:opacity-60 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition-colors"
                 >
                   <Save className="w-4 h-4" />
-                  Save Changes
+                  {saving ? "Saving..." : "Save Changes"}
                 </button>
                 {saved && (
                   <span className="flex items-center gap-1.5 text-sm text-emerald-600 font-semibold">
                     <CheckCircle2 className="w-4 h-4" /> Saved!
+                  </span>
+                )}
+                {saveError && (
+                  <span className="text-sm text-red-600 font-semibold">
+                    {saveError}
                   </span>
                 )}
               </div>
