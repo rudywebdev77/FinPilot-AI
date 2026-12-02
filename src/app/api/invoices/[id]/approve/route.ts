@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser, canUserApproveInvoice } from "@/lib/auth/rbac";
+import { getRoleDisplayName } from "@/lib/utils";
 import { mockStore } from "@/lib/db/mockStore";
 import { Invoice } from "@/lib/models/Invoice";
 import { connectToDatabase } from "@/lib/db/mongodb";
@@ -55,6 +56,12 @@ export async function POST(
           { status: 400 }
         );
       }
+      if (!comments || !String(comments).trim()) {
+        return NextResponse.json(
+          { error: "A reason is required to void/reverse an approved invoice." },
+          { status: 400 }
+        );
+      }
     } else {
       // Enforce role-based approval limits
       const check = canUserApproveInvoice(authUser.role, invoice.totalAmount, hasDiscrepancy);
@@ -83,7 +90,9 @@ export async function POST(
       approverId: authUser.userId,
       approverName: authUser.name,
       action,
-      comments: comments || `Invoice ${action} by ${authUser.name} (${authUser.role}).`,
+      comments:
+        (typeof comments === "string" && comments.trim()) ||
+        `Invoice ${action} by ${authUser.name} (${getRoleDisplayName(authUser.role)}).`,
       timestamp: new Date().toISOString(),
     };
 

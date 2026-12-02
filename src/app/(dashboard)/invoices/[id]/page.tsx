@@ -70,6 +70,7 @@ export default function InvoiceDetailPage() {
   // Void / Reverse Modal State
   const [isVoidModalOpen, setIsVoidModalOpen] = useState(false);
   const [voidReason, setVoidReason] = useState("");
+  const [voidError, setVoidError] = useState("");
   const [voiding, setVoiding] = useState(false);
 
   const invoiceId = params.id as string;
@@ -235,9 +236,11 @@ export default function InvoiceDetailPage() {
   const handleVoidInvoice = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!voidReason.trim()) {
+      setVoidError("Reason is required to void/reverse this invoice.");
       toast.error("Reason Required", "Please provide a reason for voiding/reversing this invoice.");
       return;
     }
+    setVoidError("");
     setVoiding(true);
     try {
       const res = await fetch(`/api/invoices/${invoiceId}/approve`, {
@@ -253,8 +256,10 @@ export default function InvoiceDetailPage() {
         );
         setIsVoidModalOpen(false);
         setVoidReason("");
+        setVoidError("");
         fetchInvoice();
       } else {
+        setVoidError(data.error || "Could not void invoice.");
         toast.error("Void Failed", data.error || "Could not void invoice.");
       }
     } catch (err: any) {
@@ -300,6 +305,9 @@ export default function InvoiceDetailPage() {
       new Date(invoice.dueDate) < new Date() &&
       invoice.status !== "paid"
   );
+  const overdueDays = isOverdue
+    ? Math.max(1, Math.floor((Date.now() - new Date(invoice.dueDate).getTime()) / 86400000))
+    : 0;
 
   const canEdit = invoice.status !== "approved" && invoice.status !== "paid";
   const canDelete = role === "admin" && (invoice.status === "draft" || invoice.status === "rejected");
@@ -324,13 +332,24 @@ export default function InvoiceDetailPage() {
     });
   };
 
-  // Build complete lifecycle audit events (Upload + PO Match + Approvals/Void)
+  // Build complete lifecycle audit events (Upload + PO Match + Routed + Approvals/Void)
+  const normalizeRoleMentions = (text: string) =>
+    text
+      .replace(/\(finance\)/gi, `(${getRoleDisplayName("finance")})`)
+      .replace(/\(accountant\)/gi, `(${getRoleDisplayName("accountant")})`)
+      .replace(/\(admin\)/gi, `(${getRoleDisplayName("admin")})`)
+      .replace(/\(manager\)/gi, `(${getRoleDisplayName("manager")})`)
+      .replace(/\(senior_approver\)/gi, `(${getRoleDisplayName("senior_approver")})`);
+
   const timelineEvents = [
     ...(invoice.approvalHistory || []).map((item) => ({
       title: item.approverName,
       subtitle: `Role: ${getRoleDisplayName(item.approverRole)} • ${item.action.replace("_", " ").toUpperCase()}`,
       timestamp: item.timestamp,
-      details: item.comments || `Invoice ${item.action} by ${item.approverName}.`,
+      details: normalizeRoleMentions(
+        item.comments ||
+          `Invoice ${item.action} by ${item.approverName} (${getRoleDisplayName(item.approverRole)}).`
+      ),
       dotColor:
         item.action === "approved"
           ? "bg-emerald-600"
@@ -338,6 +357,13 @@ export default function InvoiceDetailPage() {
           ? "bg-rose-600"
           : "bg-slate-900",
     })),
+    {
+      title: "Routed for Approval",
+      subtitle: `System • Assigned to ${getRoleDisplayName(invoice.requiredApprovalRole || "manager")}`,
+      timestamp: invoice.createdAt,
+      details: `Sent for approval to ${getRoleDisplayName(invoice.requiredApprovalRole || "manager")} based on approval routing rules.`,
+      dotColor: "bg-indigo-600",
+    },
     ...(invoice.poMatchResult
       ? [
           {
@@ -394,7 +420,7 @@ export default function InvoiceDetailPage() {
             {isOverdue && (
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 uppercase tracking-wider">
                 <AlertTriangle className="w-3 h-3" />
-                Overdue
+                Overdue by {overdueDays} {overdueDays === 1 ? "day" : "days"}
               </span>
             )}
 
@@ -402,7 +428,7 @@ export default function InvoiceDetailPage() {
               {formatCurrency(invoice.totalAmount)}
             </span>
 
-            {(canEdit || canDelete || canVoid) && (
+            {(canEdit || canDelete) && (
               <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
                 {canEdit && (
                   <button
@@ -413,18 +439,6 @@ export default function InvoiceDetailPage() {
                   >
                     <Edit3 className="w-3.5 h-3.5 text-slate-500" />
                     <span>Edit</span>
-                  </button>
-                )}
-
-                {canVoid && (
-                  <button
-                    type="button"
-                    onClick={() => setIsVoidModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold shadow-xs transition-colors"
-                    title="Void / Reverse approved invoice"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5 text-amber-700" />
-                    <span>Void / Reverse</span>
                   </button>
                 )}
 
@@ -1104,7 +1118,7 @@ export default function InvoiceDetailPage() {
                 </div>
               </div>
 
-              <form onSubmit={handleVoidInvoice} className="space-y-4">
+              <form onSubmit={handleVoidInvoice} className="space-y-4" noValidate>
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                     Reason for Voiding / Reversing <span className="text-rose-500">*</span>
@@ -1112,11 +1126,18 @@ export default function InvoiceDetailPage() {
                   <textarea
                     rows={3}
                     value={voidReason}
-                    onChange={(e) => setVoidReason(e.target.value)}
+                    onChange={(e) => {
+                      setVoidReason(e.target.value);
+                      if (voidError) setVoidError("");
+                    }}
                     placeholder="e.g. Duplicate billing discovered or incorrect vendor amount..."
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-600"
-                    required
+                    className={`w-full px-3 py-2 border rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-600 ${
+                      voidError ? "border-rose-400 bg-rose-50/30" : "border-slate-200"
+                    }`}
                   />
+                  {voidError && (
+                    <p className="text-[11px] text-rose-600 mt-1 font-medium">{voidError}</p>
+                  )}
                 </div>
 
                 <div className="flex items-center justify-end gap-2 pt-2 border-t">
@@ -1126,6 +1147,7 @@ export default function InvoiceDetailPage() {
                     onClick={() => {
                       setIsVoidModalOpen(false);
                       setVoidReason("");
+                      setVoidError("");
                     }}
                     className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold transition-colors"
                   >

@@ -203,7 +203,7 @@ export function Sidebar() {
             )}
             <div className="min-w-0">
               <p className="text-xs font-semibold text-white truncate">{user?.name || "User"}</p>
-              <p className="text-[10px] text-slate-400 truncate">{user?.department || "Finance"}</p>
+              <p className="text-[10px] text-slate-400 truncate">{getRoleDisplayName(role)}</p>
             </div>
           </div>
 
