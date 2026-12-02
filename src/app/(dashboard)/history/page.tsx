@@ -16,6 +16,7 @@ import { IAuditLog, IChatMessage } from "@/types";
 import { getRoleBadgeColor, getRoleDisplayName } from "@/lib/utils";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { fetchWithClientCache, invalidateClientCache } from "@/lib/clientCache";
+import { TableRowsSkeleton } from "@/components/ui/Skeleton";
 
 const ENTITY_TABS = [
   { id: "all", label: "All Activity" },
@@ -225,11 +226,7 @@ export default function HistoryPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {loading ? (
-                    <tr>
-                      <td colSpan={5} className="py-12 text-center text-slate-400">
-                        Loading AI audit log...
-                      </td>
-                    </tr>
+                    <TableRowsSkeleton rows={5} cols={5} />
                   ) : aiLogs.length === 0 ? (
                     <tr>
                       <td colSpan={5} className="py-12 text-center text-slate-500">
@@ -293,11 +290,7 @@ export default function HistoryPage() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {loading ? (
-                  <tr>
-                    <td colSpan={5} className="py-12 text-center text-slate-400">
-                      Loading activity history...
-                    </td>
-                  </tr>
+                  <TableRowsSkeleton rows={5} cols={5} />
                 ) : logs.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="py-12 text-center text-slate-500">

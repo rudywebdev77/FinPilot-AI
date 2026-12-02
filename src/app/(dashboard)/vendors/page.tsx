@@ -25,6 +25,7 @@ import { IVendor, IInvoice, IPurchaseOrder } from "@/types";
 import { useToast } from "@/components/ui/Toast";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { fetchWithClientCache, invalidateClientCache } from "@/lib/clientCache";
+import { CardGridSkeleton, Skeleton } from "@/components/ui/Skeleton";
 
 const TAX_ID_REGEX = /^\d{2}-\d{7}$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -507,9 +508,7 @@ export default function VendorsPage() {
         {/* Vendors Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {loading ? (
-            <div className="col-span-3 text-center py-16 text-slate-400 text-xs">
-              Loading vendors...
-            </div>
+            <CardGridSkeleton count={6} />
           ) : filtered.length === 0 ? (
             <div className="col-span-3 text-center py-16 bg-white rounded-2xl border border-slate-200 text-slate-500 text-xs">
               <Building2 className="w-8 h-8 text-slate-300 mx-auto mb-2" />
@@ -1277,8 +1276,11 @@ export default function VendorsPage() {
             </div>
 
             {loadingDetail ? (
-              <div className="py-8 text-center text-xs text-slate-400">
-                Loading vendor invoices &amp; purchase orders...
+              <div className="space-y-3 py-2">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-24 w-full rounded-xl" />
+                <Skeleton className="h-4 w-40" />
+                <Skeleton className="h-20 w-full rounded-xl" />
               </div>
             ) : (
               <div className="space-y-4">

@@ -25,6 +25,7 @@ import { IPurchaseOrder } from "@/types";
 import { useToast } from "@/components/ui/Toast";
 import Link from "next/link";
 import { fetchWithClientCache, invalidateClientCache } from "@/lib/clientCache";
+import { TableRowsSkeleton } from "@/components/ui/Skeleton";
 
 export default function PurchaseOrdersPage() {
   const { toast } = useToast();
@@ -262,11 +263,7 @@ export default function PurchaseOrdersPage() {
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
                 {loading ? (
-                  <tr>
-                    <td colSpan={8} className="py-16 text-center text-slate-400 text-xs">
-                      Loading purchase orders...
-                    </td>
-                  </tr>
+                  <TableRowsSkeleton rows={5} cols={8} />
                 ) : filtered.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="py-16 text-center text-slate-500 text-xs">

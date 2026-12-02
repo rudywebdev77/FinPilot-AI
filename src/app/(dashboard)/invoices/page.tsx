@@ -28,6 +28,7 @@ import { IInvoice } from "@/types";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useToast } from "@/components/ui/Toast";
 import { fetchWithClientCache, invalidateClientCache } from "@/lib/clientCache";
+import { TableRowsSkeleton } from "@/components/ui/Skeleton";
 
 export default function InvoicesPage() {
   const { role } = useAuth();
@@ -216,11 +217,7 @@ export default function InvoicesPage() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {loading ? (
-                  <tr>
-                    <td colSpan={9} className="py-12 text-center text-slate-400">
-                      Loading invoices...
-                    </td>
-                  </tr>
+                  <TableRowsSkeleton rows={5} cols={9} />
                 ) : invoices.length === 0 ? (
                   <tr>
                     <td colSpan={9} className="py-12 text-center text-slate-500">

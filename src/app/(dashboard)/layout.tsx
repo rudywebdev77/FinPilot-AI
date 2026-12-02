@@ -5,6 +5,7 @@ import { Sidebar } from "@/components/layout/Sidebar";
 import { SidebarProvider } from "@/components/layout/SidebarContext";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useRouter } from "next/navigation";
+import { AppShellSkeleton } from "@/components/ui/Skeleton";
 
 export default function DashboardLayout({
   children,
@@ -21,12 +22,7 @@ export default function DashboardLayout({
   }, [user, loading, router]);
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-navy-950 flex flex-col items-center justify-center text-white">
-        <div className="w-10 h-10 border-3 border-emerald-500 border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-xs text-slate-400 font-medium tracking-wide">Authenticating FinPilot session...</p>
-      </div>
-    );
+    return <AppShellSkeleton />;
   }
 
   if (!user) {

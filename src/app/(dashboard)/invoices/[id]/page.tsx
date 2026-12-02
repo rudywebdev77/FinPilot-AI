@@ -39,6 +39,7 @@ import { IInvoice } from "@/types";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { canUserApproveInvoice } from "@/lib/auth/rbac";
 import { useToast } from "@/components/ui/Toast";
+import { InvoiceDetailSkeleton } from "@/components/ui/Skeleton";
 import Link from "next/link";
 
 export default function InvoiceDetailPage() {
@@ -274,8 +275,8 @@ export default function InvoiceDetailPage() {
   if (loading) {
     return (
       <div>
-        <Topbar title="Loading Invoice..." />
-        <div className="p-8 text-center text-slate-500 text-xs">Fetching record details...</div>
+        <Topbar title="Invoice Details" subtitle="Loading invoice record..." />
+        <InvoiceDetailSkeleton />
       </div>
     );
   }

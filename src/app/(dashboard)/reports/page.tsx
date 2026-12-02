@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { PermissionGuard } from "@/components/auth/PermissionGuard";
+import { ReportsSkeleton } from "@/components/ui/Skeleton";
 
 type DateRangePreset = "all" | "this_month" | "last_30" | "custom";
 
@@ -165,10 +166,8 @@ export default function ReportsPage() {
   if (loading) {
     return (
       <div>
-        <Topbar title="Reports" subtitle="Loading financial data..." />
-        <div className="p-8 text-center text-slate-500 text-xs">
-          Computing spending and tax summaries...
-        </div>
+        <Topbar title="Reports" subtitle="Financial spending, payables, and overdue audit." />
+        <ReportsSkeleton />
       </div>
     );
   }

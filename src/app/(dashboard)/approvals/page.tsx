@@ -20,6 +20,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { PermissionGuard } from "@/components/auth/PermissionGuard";
 import { useToast } from "@/components/ui/Toast";
 import { fetchWithClientCache, invalidateClientCache } from "@/lib/clientCache";
+import { TableRowsSkeleton } from "@/components/ui/Skeleton";
 
 export default function ApprovalsPage() {
   const { user, role, switchRole } = useAuth();
@@ -185,11 +186,7 @@ export default function ApprovalsPage() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {loading ? (
-                  <tr>
-                    <td colSpan={7} className="py-12 text-center text-slate-400">
-                      Loading pending approvals...
-                    </td>
-                  </tr>
+                  <TableRowsSkeleton rows={4} cols={7} />
                 ) : filteredInvoices.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="py-12 text-center text-slate-500">

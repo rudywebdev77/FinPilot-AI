@@ -25,6 +25,7 @@ import {
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useToast } from "@/components/ui/Toast";
 import { IChatMessage, IChatSessionSummary } from "@/types";
+import { ChatMessagesSkeleton } from "@/components/ui/Skeleton";
 
 interface Message {
   id: string;
@@ -380,23 +381,20 @@ export default function AssistantPage() {
                           key={s.sessionId}
                           type="button"
                           onClick={() => handleLoadSession(s.sessionId)}
-                          className={`w-full text-left px-2.5 py-2 rounded-xl text-xs transition-all flex items-start gap-2 ${
-                            isSelected
-                              ? "bg-slate-900 text-white shadow-xs"
-                              : "text-slate-700 hover:bg-slate-100"
-                          }`}
+                          className={`w-full text-left px-2.5 py-2 rounded-xl text-xs transition-all flex items-start gap-2 ${isSelected
+                            ? "bg-slate-900 text-white shadow-xs"
+                            : "text-slate-700 hover:bg-slate-100"
+                            }`}
                         >
                           <MessageSquare
-                            className={`w-3.5 h-3.5 mt-0.5 flex-shrink-0 ${
-                              isSelected ? "text-emerald-400" : "text-slate-400"
-                            }`}
+                            className={`w-3.5 h-3.5 mt-0.5 flex-shrink-0 ${isSelected ? "text-emerald-400" : "text-slate-400"
+                              }`}
                           />
                           <div className="min-w-0 flex-1">
                             <p className="font-medium truncate text-[11px]">{s.title}</p>
                             <p
-                              className={`text-[10px] mt-0.5 ${
-                                isSelected ? "text-slate-300" : "text-slate-400"
-                              }`}
+                              className={`text-[10px] mt-0.5 ${isSelected ? "text-slate-300" : "text-slate-400"
+                                }`}
                             >
                               {s.messageCount} {s.messageCount === 1 ? "query" : "queries"} •{" "}
                               {new Date(s.lastMessageAt).toLocaleTimeString([], {
@@ -467,9 +465,7 @@ export default function AssistantPage() {
           {/* Chat History Canvas */}
           <div className="flex-1 bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 overflow-y-auto space-y-6 min-h-0">
             {loadingSession ? (
-              <div className="text-center py-12 text-xs text-slate-400">
-                Loading saved conversation...
-              </div>
+              <ChatMessagesSkeleton />
             ) : (
               messages.map((m) => {
                 const isBot = m.sender === "assistant";
@@ -477,16 +473,14 @@ export default function AssistantPage() {
                 return (
                   <div
                     key={m.id}
-                    className={`flex gap-3.5 text-xs ${
-                      isBot ? "items-start" : "items-start flex-row-reverse"
-                    }`}
+                    className={`flex gap-3.5 text-xs ${isBot ? "items-start" : "items-start flex-row-reverse"
+                      }`}
                   >
                     <div
-                      className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm ${
-                        isBot
-                          ? "bg-gradient-to-tr from-emerald-500 via-indigo-600 to-blue-600 text-white shadow-emerald-500/20"
-                          : "bg-slate-900 text-white ring-2 ring-slate-100"
-                      }`}
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm ${isBot
+                        ? "bg-gradient-to-tr from-emerald-500 via-indigo-600 to-blue-600 text-white shadow-emerald-500/20"
+                        : "bg-slate-900 text-white ring-2 ring-slate-100"
+                        }`}
                     >
                       {isBot ? (
                         <Sparkles className="w-4 h-4" />
@@ -502,11 +496,10 @@ export default function AssistantPage() {
                     </div>
 
                     <div
-                      className={`max-w-2xl rounded-2xl p-5 shadow-xs transition-all ${
-                        isBot
-                          ? "bg-slate-50/70 border border-slate-200/90 text-slate-800"
-                          : "bg-slate-900 text-white"
-                      }`}
+                      className={`max-w-2xl rounded-2xl p-5 shadow-xs transition-all ${isBot
+                        ? "bg-slate-50/70 border border-slate-200/90 text-slate-800"
+                        : "bg-slate-900 text-white"
+                        }`}
                     >
                       <div className="text-xs">
                         <FormattedMessage content={m.text} />
@@ -529,11 +522,10 @@ export default function AssistantPage() {
                       )}
 
                       <div
-                        className={`flex items-center justify-between pt-3 mt-3 border-t text-[10px] font-medium ${
-                          isBot
-                            ? "border-slate-200/60 text-slate-400"
-                            : "border-slate-800 text-slate-400"
-                        }`}
+                        className={`flex items-center justify-between pt-3 mt-3 border-t text-[10px] font-medium ${isBot
+                          ? "border-slate-200/60 text-slate-400"
+                          : "border-slate-800 text-slate-400"
+                          }`}
                       >
                         <div className="flex items-center gap-1.5">
                           {isBot && (
