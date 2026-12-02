@@ -223,6 +223,40 @@ export interface IAuditLog {
   createdAt: string;
 }
 
+export interface IChatMessage {
+  _id: string;
+  userId: string;
+  userName: string;
+  userRole: UserRole;
+  sessionId: string;
+  sessionTitle: string;
+  question: string;
+  answer: string;
+  sources: string[];
+  snapshotAt: string;
+  snapshotSummary?: {
+    totalInvoicesCount: number;
+    totalPayableAmount: number;
+    pendingApprovalCount: number;
+    overdueCount: number;
+    discrepancyCount: number;
+    duplicateCount: number;
+  };
+  hiddenFromUser?: boolean;
+  createdAt: string;
+}
+
+export interface IChatSessionSummary {
+  sessionId: string;
+  title: string;
+  userId: string;
+  userName: string;
+  userRole: UserRole;
+  lastMessageAt: string;
+  snapshotAt: string;
+  messageCount: number;
+}
+
 export interface IDashboardStats {
   totalInvoices: number;
   pendingApprovals: number;

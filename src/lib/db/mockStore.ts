@@ -6,6 +6,7 @@ import {
   IApprovalRule,
   IApproval,
   IAuditLog,
+  IChatMessage,
 } from "@/types";
 import {
   DEMO_USERS,
@@ -23,6 +24,7 @@ class MockDatabase {
   purchaseOrders: IPurchaseOrder[] = [];
   invoices: IInvoice[] = [];
   approvalRules: IApprovalRule[] = [];
+  chatMessages: IChatMessage[] = [];
   approvals: IApproval[] = [];
   auditLogs: IAuditLog[] = [];
 
@@ -296,6 +298,28 @@ class MockDatabase {
     };
     this.auditLogs.unshift(newLog);
     return newLog;
+  }
+
+  // AI Chat Messages
+  getChatMessages(filter?: { userId?: string; sessionId?: string; includeHidden?: boolean }): IChatMessage[] {
+    return this.chatMessages
+      .filter((m) => {
+        if (!filter?.includeHidden && m.hiddenFromUser) return false;
+        if (filter?.userId && m.userId !== filter.userId) return false;
+        if (filter?.sessionId && m.sessionId !== filter.sessionId) return false;
+        return true;
+      })
+      .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+  }
+
+  addChatMessage(msg: Omit<IChatMessage, "_id" | "createdAt">): IChatMessage {
+    const newMsg: IChatMessage = {
+      _id: `chatmsg_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      ...msg,
+      createdAt: new Date().toISOString(),
+    };
+    this.chatMessages.push(newMsg);
+    return newMsg;
   }
 }
 

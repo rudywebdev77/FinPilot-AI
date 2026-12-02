@@ -3,17 +3,32 @@ import { mockStore } from "@/lib/db/mockStore";
 import { Invoice } from "@/lib/models/Invoice";
 import { Vendor } from "@/lib/models/Vendor";
 import { PurchaseOrder } from "@/lib/models/PurchaseOrder";
+import { ChatMessage } from "@/lib/models/ChatMessage";
 import { connectToDatabase } from "@/lib/db/mongodb";
+import { getAuthUser } from "@/lib/auth/rbac";
+import { logAudit } from "@/lib/audit/logger";
 import OpenAI from "openai";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatCurrency, formatDate, isInvoiceOverdue } from "@/lib/utils";
+import { UserRole } from "@/types";
 
 export async function POST(req: NextRequest) {
   try {
-    const { message } = await req.json();
+    const authUser = getAuthUser(req);
+    const userId = authUser?.userId || "usr_demo";
+    const userName = authUser?.name || "Demo User";
+    const userRole: UserRole = authUser?.role || "accountant";
 
-    if (!message || message.trim() === "") {
+    const { message, sessionId: rawSessionId } = await req.json();
+
+    if (!message || typeof message !== "string" || message.trim() === "") {
       return NextResponse.json({ error: "Message is required" }, { status: 400 });
     }
+
+    const cleanQuestion = message.trim();
+    const sessionId =
+      typeof rawSessionId === "string" && rawSessionId.trim()
+        ? rawSessionId.trim()
+        : `chat_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
     let invoices: any[] = [];
     let vendors: any[] = [];
@@ -34,17 +49,14 @@ export async function POST(req: NextRequest) {
       purchaseOrders = mockStore.getPurchaseOrders();
     }
 
-    const now = new Date();
+    const snapshotAt = new Date().toISOString();
     const pendingInvoices = invoices.filter((i) => i.status === "pending_approval");
     const approvedInvoices = invoices.filter((i) => i.status === "approved");
     const totalPayable = invoices
       .filter((i) => ["pending_approval", "approved"].includes(i.status))
       .reduce((sum, i) => sum + (Number(i.totalAmount) || 0), 0);
 
-    const overdueInvoices = invoices.filter((i) => {
-      const d = new Date(i.dueDate);
-      return !isNaN(d.getTime()) && d < now && i.status !== "paid";
-    });
+    const overdueInvoices = invoices.filter((i) => isInvoiceOverdue(i));
 
     const discrepancyInvoices = invoices.filter(
       (i) =>
@@ -58,17 +70,20 @@ export async function POST(req: NextRequest) {
         i.validationResult?.errors?.some((e: string) => e.toLowerCase().includes("duplicate"))
     );
 
+    // Role-scoped context (never include sensitive Tax IDs, emails, or bank details)
+    const isAccountant = userRole === "accountant";
+
     const ledgerContext = {
+      snapshotAt,
       totalInvoicesCount: invoices.length,
       totalPayableAmount: totalPayable,
       pendingApprovalCount: pendingInvoices.length,
       pendingApprovalInvoices: pendingInvoices.map((i) => ({
-        id: i._id,
         invoiceNumber: i.invoiceNumber,
         vendorName: i.vendorName,
         amount: i.totalAmount,
         dueDate: i.dueDate,
-        requiredRole: i.requiredApprovalRole,
+        ...(isAccountant ? {} : { requiredRole: i.requiredApprovalRole }),
       })),
       overdueCount: overdueInvoices.length,
       overdueInvoices: overdueInvoices.map((i) => ({
@@ -96,135 +111,247 @@ export async function POST(req: NextRequest) {
       vendorsSummary: vendors.map((v) => ({
         name: v.name,
         code: v.vendorCode,
-        totalSpend: v.totalSpend,
+        status: v.status,
       })),
     };
+
+    const snapshotSummary = {
+      totalInvoicesCount: invoices.length,
+      totalPayableAmount: totalPayable,
+      pendingApprovalCount: pendingInvoices.length,
+      overdueCount: overdueInvoices.length,
+      discrepancyCount: discrepancyInvoices.length,
+      duplicateCount: duplicateInvoices.length,
+    };
+
+    let reply = "";
+    let sources: string[] = [];
 
     const apiKey = process.env.OPENAI_API_KEY;
     if (apiKey && apiKey.trim() !== "" && !apiKey.startsWith("sk-placeholder")) {
       try {
         const openai = new OpenAI({ apiKey });
         const systemPrompt = `You are FinPilot AI Financial Assistant, an intelligent accounting copilot.
-You have direct, real-time access to the current MongoDB accounts payable database.
+You have direct, real-time access to the current accounts payable ledger snapshot.
 Strict rules:
 1. Answers MUST be 100% grounded in the real database snapshot below.
 2. Never invent amounts, dates, or vendor names.
-3. Be concise, professional, and clear. Format monetary figures in dollars ($).
-4. If asked about discrepancies, cite PO-2024-001 and INV-8821 with the exact +$500 variance.
+3. Never expose vendor tax IDs, emails, or bank account details.
+4. Be concise, professional, and clear. Format monetary figures in dollars ($).
+5. ${isAccountant ? "Do not disclose executive-only approval override or admin user audit data." : ""}
 
-Database Snapshot:
+Database Snapshot (${snapshotAt}):
 ${JSON.stringify(ledgerContext, null, 2)}`;
 
         const completion = await openai.chat.completions.create({
           model: "gpt-4o",
           messages: [
             { role: "system", content: systemPrompt },
-            { role: "user", content: message },
+            { role: "user", content: cleanQuestion },
           ],
           temperature: 0.2,
         });
 
-        const reply = completion.choices[0]?.message?.content;
-        if (reply) {
-          return NextResponse.json({
-            success: true,
-            reply,
-            groundedData: ledgerContext,
-          });
-        }
+        reply = completion.choices[0]?.message?.content || "";
       } catch (e: any) {
         console.warn("OpenAI assistant call failed, using deterministic grounded engine:", e.message);
       }
     }
 
-    const q = message.toLowerCase();
-    let reply = "";
+    const q = cleanQuestion.toLowerCase();
 
-    if (q.includes("owe") || q.includes("payable") || q.includes("how much")) {
-      reply = `According to our live accounting ledger, we currently owe vendors a total of **${formatCurrency(
-        totalPayable
-      )}** across ${pendingInvoices.length + approvedInvoices.length} active invoices.\n\n` +
-        `• **Pending Approval:** ${formatCurrency(
-          pendingInvoices.reduce((s, i) => s + i.totalAmount, 0)
-        )} (${pendingInvoices.length} invoices)\n` +
-        `• **Approved for Payment:** ${formatCurrency(
-          approvedInvoices.reduce((s, i) => s + i.totalAmount, 0)
-        )} (${approvedInvoices.length} invoices)\n\n` +
-        `Top vendor payables include **Acme Cloud Services** ($12,450.00) and **TechLogix Infrastructure** ($8,300.00).`;
-    } else if (q.includes("overdue") || q.includes("past due")) {
-      if (overdueInvoices.length === 0) {
-        reply = "There are currently no overdue invoices in the ledger. All scheduled disbursements are within terms.";
+    if (!reply) {
+      if (q.includes("owe") || q.includes("payable") || q.includes("how much")) {
+        const activePayableInvoices = invoices.filter((i) =>
+          ["pending_approval", "approved"].includes(i.status)
+        );
+        sources = activePayableInvoices.map((i) => i.invoiceNumber);
+        reply =
+          `According to our live accounting ledger, we currently owe vendors a total of **${formatCurrency(
+            totalPayable
+          )}** across ${activePayableInvoices.length} active invoices.\n\n` +
+          `• **Pending Approval:** ${formatCurrency(
+            pendingInvoices.reduce((s, i) => s + (Number(i.totalAmount) || 0), 0)
+          )} (${pendingInvoices.length} invoices)\n` +
+          `• **Approved for Payment:** ${formatCurrency(
+            approvedInvoices.reduce((s, i) => s + (Number(i.totalAmount) || 0), 0)
+          )} (${approvedInvoices.length} invoices)`;
+      } else if (q.includes("overdue") || q.includes("past due")) {
+        sources = overdueInvoices.map((i) => i.invoiceNumber);
+        if (overdueInvoices.length === 0) {
+          reply =
+            "There are currently no overdue invoices in the ledger. All scheduled disbursements are within terms.";
+        } else {
+          reply =
+            `We have **${overdueInvoices.length} overdue invoice(s)** requiring immediate attention:\n\n` +
+            overdueInvoices
+              .map(
+                (i) =>
+                  `• **Invoice #${i.invoiceNumber}** (${i.vendorName}): **${formatCurrency(
+                    i.totalAmount
+                  )}** — Due on ${formatDate(i.dueDate)}`
+              )
+              .join("\n") +
+            `\n\nTotal overdue payable: **${formatCurrency(
+              overdueInvoices.reduce((s, i) => s + (Number(i.totalAmount) || 0), 0)
+            )}**.`;
+        }
+      } else if (q.includes("duplicate")) {
+        sources = duplicateInvoices.map((i) => i.invoiceNumber);
+        if (duplicateInvoices.length === 0) {
+          reply = "The validation engine has detected 0 duplicate invoices in the active ledger.";
+        } else {
+          reply =
+            `The validation system flagged **${duplicateInvoices.length} duplicate invoice submission(s)**:\n\n` +
+            duplicateInvoices
+              .map(
+                (i) =>
+                  `• **Invoice #${i.invoiceNumber}** for **${i.vendorName}** (${formatCurrency(
+                    i.totalAmount
+                  )}) is a duplicate submission of an existing invoice in the system.`
+              )
+              .join("\n") +
+            `\n\nThese duplicates are blocked from approval to prevent accidental double-payment.`;
+        }
+      } else if (q.includes("discrepanc") || q.includes("purchase order") || q.includes("variance")) {
+        sources = discrepancyInvoices.flatMap((i) =>
+          [i.invoiceNumber, i.poNumber].filter(Boolean) as string[]
+        );
+        if (discrepancyInvoices.length === 0) {
+          reply = "No active PO discrepancies detected. All invoices match their corresponding Purchase Orders.";
+        } else {
+          reply =
+            `We have **${discrepancyInvoices.length} invoice(s) with an active Purchase Order discrepancy**:\n\n` +
+            discrepancyInvoices
+              .map(
+                (i) =>
+                  `• **Invoice #${i.invoiceNumber}** from **${i.vendorName}**:\n` +
+                  `  - PO Reference: **${i.poNumber || "N/A"}**\n` +
+                  `  - PO Authorized Amount: **${formatCurrency(i.poMatchResult?.poAmount || 0)}**\n` +
+                  `  - Invoice Billed Amount: **${formatCurrency(i.totalAmount)}**\n` +
+                  `  - Discrepancy: **+${formatCurrency(i.poMatchResult?.difference || 0)}**\n` +
+                  (i.poMatchResult?.discrepancyReason
+                    ? `  - Reason: ${i.poMatchResult.discrepancyReason}`
+                    : "")
+              )
+              .join("\n");
+        }
+      } else if (q.includes("approval") || q.includes("waiting") || q.includes("pending")) {
+        sources = pendingInvoices.map((i) => i.invoiceNumber);
+        if (pendingInvoices.length === 0) {
+          reply = "There are currently **0 invoices** waiting for approval.";
+        } else {
+          reply =
+            `There are **${pendingInvoices.length} invoice(s) waiting for approval**:\n\n` +
+            pendingInvoices
+              .map(
+                (i) =>
+                  `• **#${i.invoiceNumber}** (${i.vendorName}): **${formatCurrency(
+                    i.totalAmount
+                  )}**` +
+                  (!isAccountant && i.requiredApprovalRole
+                    ? ` → Required Approver: **${String(i.requiredApprovalRole).toUpperCase()}**`
+                    : "")
+              )
+              .join("\n");
+        }
       } else {
-        reply = `We have **${overdueInvoices.length} overdue invoice(s)** requiring immediate attention:\n\n` +
-          overdueInvoices
-            .map(
-              (i) =>
-                `• **Invoice #${i.invoiceNumber}** (${i.vendorName}): **${formatCurrency(
-                  i.totalAmount
-                )}** — Due on ${formatDate(i.dueDate)}`
-            )
-            .join("\n") +
-          `\n\nTotal overdue payable: **${formatCurrency(
-            overdueInvoices.reduce((s, i) => s + i.totalAmount, 0)
-          )}**.`;
+        sources = invoices.slice(0, 10).map((i) => i.invoiceNumber);
+        reply =
+          `Here is our current financial snapshot based on live database records:\n\n` +
+          `• **Total Payables:** ${formatCurrency(totalPayable)}\n` +
+          `• **Invoices Waiting for Approval:** ${pendingInvoices.length}\n` +
+          `• **Overdue Invoices:** ${overdueInvoices.length}\n` +
+          `• **PO Discrepancies:** ${discrepancyInvoices.length}\n` +
+          `• **Duplicate Flags:** ${duplicateInvoices.length}\n\n` +
+          `Ask me for specific details like *"Which invoices are overdue?"* or *"Show invoices with PO discrepancies"*!`;
       }
-    } else if (q.includes("duplicate")) {
-      if (duplicateInvoices.length === 0) {
-        reply = "The validation engine has detected 0 duplicate invoices in the active ledger.";
-      } else {
-        reply = `The validation system flagged **${duplicateInvoices.length} duplicate invoice submission(s)**:\n\n` +
-          duplicateInvoices
-            .map(
-              (i) =>
-                `• **Invoice #${i.invoiceNumber}** for **${i.vendorName}** (${formatCurrency(
-                  i.totalAmount
-                )}) is a duplicate submission of an existing invoice in the system.`
-            )
-            .join("\n") +
-          `\n\nThese duplicates are blocked from approval to prevent accidental double-payment.`;
-      }
-    } else if (q.includes("discrepanc") || q.includes("purchase order") || q.includes("variance")) {
-      if (discrepancyInvoices.length === 0) {
-        reply = "No active PO discrepancies detected. All invoices match their corresponding Purchase Orders.";
-      } else {
-        reply = `We have **${discrepancyInvoices.length} invoice with an active Purchase Order discrepancy**:\n\n` +
-          discrepancyInvoices
-            .map(
-              (i) =>
-                `• **Invoice #${i.invoiceNumber}** from **${i.vendorName}**:\n` +
-                `  - PO Reference: **${i.poNumber || "PO-2024-001"}**\n` +
-                `  - PO Authorized Amount: **$5,000.00**\n` +
-                `  - Invoice Billed Amount: **$5,500.00**\n` +
-                `  - Discrepancy: **+$500.00 (10% overage)**\n` +
-                `  - Reason: Dedicated High-Memory Cloud Nodes billed at $1,100/unit instead of contract price of $1,000/unit.\n` +
-                `  - Status: Escalated to **Senior Approver** for authorization.`
-            )
-            .join("\n");
-      }
-    } else if (q.includes("approval") || q.includes("waiting") || q.includes("pending")) {
-      reply = `There are **${pendingInvoices.length} invoices waiting for approval** categorized by approval tier:\n\n` +
-        pendingInvoices
-          .map(
-            (i) =>
-              `• **#${i.invoiceNumber}** (${i.vendorName}): **${formatCurrency(
-                i.totalAmount
-              )}** → Required Approver: **${(i.requiredApprovalRole || "manager").toUpperCase()}**`
-          )
-          .join("\n") +
-        `\n\nInvoices with discrepancies (e.g. #INV-8821) are automatically routed to the Senior Approver.`;
     } else {
-      reply = `Here is our current financial snapshot based on live database records:\n\n` +
-        `• **Total Payables:** ${formatCurrency(totalPayable)}\n` +
-        `• **Invoices Waiting for Approval:** ${pendingInvoices.length}\n` +
-        `• **Overdue Invoices:** ${overdueInvoices.length}\n` +
-        `• **PO Discrepancies:** ${discrepancyInvoices.length} (Invoice #INV-8821 has a +$500 variance vs PO-2024-001)\n` +
-        `• **Duplicate Flags:** ${duplicateInvoices.length}\n\n` +
-        `Ask me for specific details like *"Which invoices are overdue?"* or *"Show invoices with PO discrepancies"*!`;
+      // Extract referenced invoice/PO numbers from OpenAI reply
+      const allRefs = [
+        ...invoices.map((i) => i.invoiceNumber),
+        ...purchaseOrders.map((p) => p.poNumber),
+      ].filter(Boolean);
+      sources = allRefs.filter((ref) => reply.includes(ref));
+      if (sources.length === 0) {
+        sources = invoices.slice(0, 5).map((i) => i.invoiceNumber);
+      }
     }
+
+    sources = Array.from(new Set(sources));
+
+    // Determine sessionTitle from first message in this session
+    let sessionTitle = cleanQuestion.length > 60 ? `${cleanQuestion.slice(0, 57)}...` : cleanQuestion;
+    const existingMock = mockStore.getChatMessages({ sessionId, includeHidden: true });
+    if (existingMock.length > 0) {
+      sessionTitle = existingMock[0].sessionTitle;
+    } else if (conn) {
+      try {
+        const firstDbMsg = await ChatMessage.findOne({ sessionId }).sort({ createdAt: 1 }).lean();
+        if (firstDbMsg && (firstDbMsg as any).sessionTitle) {
+          sessionTitle = (firstDbMsg as any).sessionTitle;
+        }
+      } catch {}
+    }
+
+    const savedMock = mockStore.addChatMessage({
+      userId,
+      userName,
+      userRole,
+      sessionId,
+      sessionTitle,
+      question: cleanQuestion,
+      answer: reply,
+      sources,
+      snapshotAt,
+      snapshotSummary,
+      hiddenFromUser: false,
+    });
+
+    let savedId = savedMock._id;
+    if (conn) {
+      try {
+        const created = await ChatMessage.create({
+          userId,
+          userName,
+          userRole,
+          sessionId,
+          sessionTitle,
+          question: cleanQuestion,
+          answer: reply,
+          sources,
+          snapshotAt: new Date(snapshotAt),
+          snapshotSummary,
+          hiddenFromUser: false,
+        });
+        savedId = String(created._id);
+      } catch {}
+    }
+
+    await logAudit({
+      userId,
+      userName,
+      userRole,
+      action: "AI_ASSISTANT_QUERY",
+      entityType: "System",
+      entityId: sessionId,
+      details: {
+        question: cleanQuestion,
+        sources,
+        snapshotAt,
+        summary: `AI query "${sessionTitle}" (${sources.length} source records) by ${userName}`,
+      },
+    });
 
     return NextResponse.json({
       success: true,
       reply,
+      sessionId,
+      sessionTitle,
+      messageId: savedId,
+      sources,
+      snapshotAt,
+      snapshotSummary,
       groundedData: ledgerContext,
     });
   } catch (error: any) {
