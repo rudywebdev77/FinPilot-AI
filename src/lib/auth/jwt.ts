@@ -22,3 +22,25 @@ export function verifyToken(token: string): JWTPayload | null {
     return null;
   }
 }
+
+export interface ResetTokenPayload {
+  type: "password_reset";
+  userId: string;
+  email: string;
+  role: UserRole;
+  pwdSig: string;
+}
+
+export function signResetToken(payload: Omit<ResetTokenPayload, "type">): string {
+  return jwt.sign({ ...payload, type: "password_reset" }, JWT_SECRET, { expiresIn: "15m" });
+}
+
+export function verifyResetToken(token: string): ResetTokenPayload | null {
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET) as ResetTokenPayload;
+    if (decoded?.type !== "password_reset") return null;
+    return decoded;
+  } catch {
+    return null;
+  }
+}

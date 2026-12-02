@@ -48,6 +48,34 @@ export default function UsersPage() {
   const [addingUser, setAddingUser] = useState(false);
   const [deletingUser, setDeletingUser] = useState(false);
   const [savingUser, setSavingUser] = useState(false);
+  const [resetTargetUser, setResetTargetUser] = useState<IUser | null>(null);
+  const [resetDeliveryEmail, setResetDeliveryEmail] = useState("");
+  const [sendingReset, setSendingReset] = useState(false);
+
+  const handleSendResetLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetTargetUser) return;
+    setSendingReset(true);
+    try {
+      const res = await fetch(`/api/users/${resetTargetUser._id}/reset-link`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deliveryEmail: resetDeliveryEmail.trim() }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        toast.success("Reset Link Sent", data.message || `Email sent for ${resetTargetUser.name}.`);
+        setResetTargetUser(null);
+        setResetDeliveryEmail("");
+      } else {
+        toast.error("Failed to Send Reset Link", data.error || "Could not send reset email.");
+      }
+    } catch (err: any) {
+      toast.error("Error", err.message || "Failed to communicate with server.");
+    } finally {
+      setSendingReset(false);
+    }
+  };
 
   // Edit Form State
   const [editName, setEditName] = useState("");
@@ -457,19 +485,33 @@ export default function UsersPage() {
                           </td>
 
                           <td className="py-3.5 px-4 text-right">
-                            {!isCurrentUser && (
+                            <div className="flex items-center justify-end gap-1">
                               <button
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  setUserToDelete(u);
+                                  setResetTargetUser(u);
+                                  setResetDeliveryEmail(u.email);
                                 }}
-                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                                title="Delete user"
+                                className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                                title="Send Reset Link"
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                <Mail className="w-3.5 h-3.5" />
                               </button>
-                            )}
+                              {!isCurrentUser && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setUserToDelete(u);
+                                  }}
+                                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                                  title="Delete user"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       );
@@ -971,6 +1013,70 @@ export default function UsersPage() {
                   </div>
                 </form>
               )}
+            </div>
+          </div>
+        )}
+
+        {/* Send Password Reset Link Modal */}
+        {resetTargetUser && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
+              <div className="flex items-start justify-between border-b border-slate-100 pb-3">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Send Password Reset Link</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Send a 15-minute reset link to <strong>{resetTargetUser.name}</strong> (
+                    {getRoleDisplayName(resetTargetUser.role)}).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setResetTargetUser(null)}
+                  className="p-1 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSendResetLink} className="space-y-3 text-xs">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    Recipient Email
+                  </label>
+                  <input
+                    type="email"
+                    value={resetDeliveryEmail}
+                    onChange={(e) => setResetDeliveryEmail(e.target.value)}
+                    placeholder="user@company.com"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    required
+                  />
+                  {resetTargetUser.email.endsWith("@finpilot.ai") && (
+                    <p className="text-[10px] text-slate-400 mt-1">
+                      Demo <code>@finpilot.ai</code> emails automatically route to{" "}
+                      <code>ADMIN_NOTIFY_EMAIL</code> if left as-is, or enter a real inbox above.
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => setResetTargetUser(null)}
+                    className="px-3.5 py-2 border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={sendingReset}
+                    className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-semibold flex items-center gap-1.5 disabled:opacity-50"
+                  >
+                    <Mail className="w-3.5 h-3.5" />
+                    <span>{sendingReset ? "Sending..." : "Send Reset Link"}</span>
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         )}
