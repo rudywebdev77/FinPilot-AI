@@ -50,8 +50,18 @@ export default function ReportsPage() {
       .finally(() => setLoading(false));
   }, [dateRange, customFrom, customTo]);
 
+  const escapeCsvCell = (value: unknown): string => {
+    const str = String(value ?? "");
+    if (/[",\r\n]/.test(str)) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  };
+
   const downloadCSV = (filename: string, csvContent: string) => {
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const blob = new Blob(["\uFEFF" + csvContent], {
+      type: "text/csv;charset=utf-8;",
+    });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -59,35 +69,96 @@ export default function ReportsPage() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   const handleExportVendorsCSV = () => {
     if (!reportData?.vendorPayables) return;
-    const headers = "Vendor,Invoices Recorded,Pending Approvals,Aggregate Spend\n";
-    const rows = reportData.vendorPayables
-      .map(
-        (v: any) =>
-          `"${v.vendor}",${v.invoiceCount},${v.pendingCount},${v.totalAmount.toFixed(2)}`
-      )
-      .join("\n");
+    const totalAmountSum = Number(reportData.totalSpend || 0);
+    const totalInvCount = reportData.vendorPayables.reduce(
+      (s: number, v: any) => s + (v.invoiceCount || 0),
+      0
+    );
+    const totalPendCount = reportData.vendorPayables.reduce(
+      (s: number, v: any) => s + (v.pendingCount || 0),
+      0
+    );
+
+    const headers = [
+      "Vendor Name",
+      "Invoices Recorded",
+      "Pending Approvals",
+      "Aggregate Spend (USD)",
+      "Share of AP (%)",
+    ].join(",");
+
+    const rows = reportData.vendorPayables.map((v: any) => {
+      const amount = Number(v.totalAmount || 0);
+      const share = totalAmountSum > 0 ? (amount / totalAmountSum) * 100 : 0;
+      return [
+        escapeCsvCell(v.vendor),
+        v.invoiceCount || 0,
+        v.pendingCount || 0,
+        amount.toFixed(2),
+        `${share.toFixed(1)}%`,
+      ].join(",");
+    });
+
+    const totalRow = [
+      "Total",
+      totalInvCount,
+      totalPendCount,
+      totalAmountSum.toFixed(2),
+      reportData.vendorPayables.length > 0 ? "100.0%" : "0.0%",
+    ].join(",");
+
+    const today = new Date().toISOString().split("T")[0];
     downloadCSV(
-      `FinPilot_Vendor_Payables_${new Date().toISOString().split("T")[0]}.csv`,
-      headers + rows
+      `vendor-payables-${today}.csv`,
+      [headers, ...rows, totalRow].join("\r\n")
     );
   };
 
   const handleExportOverdueCSV = () => {
     if (!reportData?.overdueList) return;
-    const headers = "Invoice #,Vendor,Due Date,Days Overdue,Amount Due,Status\n";
-    const rows = reportData.overdueList
-      .map(
-        (inv: any) =>
-          `"${inv.invoiceNumber}","${inv.vendorName}","${formatDate(inv.dueDate)}",${inv.daysOverdue || 0},${Number(inv.totalAmount || 0).toFixed(2)},OVERDUE`
-      )
-      .join("\n");
+    const totalOverdue = reportData.overdueList.reduce(
+      (s: number, inv: any) => s + (Number(inv.totalAmount) || 0),
+      0
+    );
+
+    const headers = [
+      "Invoice #",
+      "Vendor Name",
+      "Due Date",
+      "Days Overdue",
+      "Amount Due (USD)",
+      "Status",
+    ].join(",");
+
+    const rows = reportData.overdueList.map((inv: any) =>
+      [
+        escapeCsvCell(inv.invoiceNumber),
+        escapeCsvCell(inv.vendorName),
+        escapeCsvCell(formatDate(inv.dueDate)),
+        inv.daysOverdue || 0,
+        Number(inv.totalAmount || 0).toFixed(2),
+        "OVERDUE",
+      ].join(",")
+    );
+
+    const totalRow = [
+      `Total (${reportData.overdueList.length} Overdue)`,
+      "",
+      "",
+      "",
+      totalOverdue.toFixed(2),
+      "",
+    ].join(",");
+
+    const today = new Date().toISOString().split("T")[0];
     downloadCSV(
-      `FinPilot_Overdue_Audit_${new Date().toISOString().split("T")[0]}.csv`,
-      headers + rows
+      `overdue-audit-${today}.csv`,
+      [headers, ...rows, totalRow].join("\r\n")
     );
   };
 
