@@ -1,9 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { mockStore } from "@/lib/db/mockStore";
 import { Vendor } from "@/lib/models/Vendor";
+import { Invoice } from "@/lib/models/Invoice";
+import { PurchaseOrder } from "@/lib/models/PurchaseOrder";
 import { connectToDatabase } from "@/lib/db/mongodb";
 import { getAuthUser } from "@/lib/auth/rbac";
 import { logAudit } from "@/lib/audit/logger";
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 export async function GET(
   req: NextRequest,
@@ -75,33 +81,45 @@ export async function PUT(
     if (address !== undefined) updates.address = address;
     if (phone !== undefined) updates.phone = phone;
 
+    let previousStatus: string | undefined;
     let updatedVendor: any = null;
     const conn = await connectToDatabase();
     if (conn) {
       try {
-        updatedVendor = await Vendor.findByIdAndUpdate(id, updates, { new: true });
+        const existing = await Vendor.findById(id).lean();
+        if (existing) {
+          previousStatus = (existing as any).status;
+          updatedVendor = await Vendor.findByIdAndUpdate(id, updates, { new: true });
+        }
       } catch {}
     }
 
     if (!updatedVendor) {
-      updatedVendor = mockStore.updateVendor(id, updates);
+      const existingMock = mockStore.getVendorById(id);
+      if (existingMock) {
+        previousStatus = existingMock.status;
+        updatedVendor = mockStore.updateVendor(id, updates);
+      }
     }
 
     if (!updatedVendor) {
       return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
     }
 
-    logAudit({
+    const isDeactivation = updates.status === "inactive" && previousStatus !== "inactive";
+
+    await logAudit({
       userId: authUser?.userId || "user_sys",
       userName: authUser?.name || "User",
       userRole: authUser?.role || "admin",
-      action: "VENDOR_UPDATE",
+      action: isDeactivation ? "VENDOR_DEACTIVATE" : "VENDOR_UPDATE",
       entityType: "Vendor",
       entityId: id,
       details: {
         vendorName: updatedVendor.name,
         vendorCode: updatedVendor.vendorCode,
         status: updatedVendor.status,
+        ...(previousStatus ? { previousStatus } : {}),
         updates,
       },
     });
@@ -125,13 +143,26 @@ export async function DELETE(
 
     let deleted = false;
     let vendorName = "";
+    let vendorCode = "";
 
     const conn = await connectToDatabase();
     if (conn) {
       try {
         const found = await Vendor.findById(id);
         if (found) {
+          const nameRegex = new RegExp(`^${escapeRegex(found.name.trim())}$`, "i");
+          const [invCount, poCount] = await Promise.all([
+            Invoice.countDocuments({ $or: [{ vendorId: id }, { vendorName: nameRegex }] }),
+            PurchaseOrder.countDocuments({ $or: [{ vendorId: id }, { vendorName: nameRegex }] }),
+          ]);
+          if (invCount > 0 || poCount > 0 || (found.invoiceCount || 0) > 0) {
+            return NextResponse.json(
+              { error: "Has invoices, deactivate instead" },
+              { status: 409 }
+            );
+          }
           vendorName = found.name;
+          vendorCode = found.vendorCode;
           await Vendor.findByIdAndDelete(id);
           deleted = true;
         }
@@ -141,7 +172,26 @@ export async function DELETE(
     if (!deleted) {
       const mockV = mockStore.getVendorById(id);
       if (mockV) {
+        const nameKey = mockV.name.trim().toLowerCase();
+        const hasMockInvoice = mockStore
+          .getInvoices()
+          .some(
+            (inv) =>
+              inv.vendorId === id || (inv.vendorName || "").trim().toLowerCase() === nameKey
+          );
+        const hasMockPo = mockStore
+          .getPurchaseOrders()
+          .some(
+            (po) => po.vendorId === id || (po.vendorName || "").trim().toLowerCase() === nameKey
+          );
+        if (hasMockInvoice || hasMockPo || (mockV.invoiceCount || 0) > 0) {
+          return NextResponse.json(
+            { error: "Has invoices, deactivate instead" },
+            { status: 409 }
+          );
+        }
         vendorName = mockV.name;
+        vendorCode = mockV.vendorCode;
         deleted = mockStore.deleteVendor(id);
       }
     }
@@ -150,14 +200,14 @@ export async function DELETE(
       return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
     }
 
-    logAudit({
+    await logAudit({
       userId: authUser?.userId || "user_sys",
       userName: authUser?.name || "User",
       userRole: authUser?.role || "admin",
       action: "VENDOR_DELETE",
       entityType: "Vendor",
       entityId: id,
-      details: { vendorName },
+      details: { vendorName, vendorCode },
     });
 
     return NextResponse.json({ success: true, message: `Vendor ${vendorName} deleted successfully` });

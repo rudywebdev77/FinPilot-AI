@@ -221,6 +221,7 @@ export default function VendorsPage() {
         );
         setVendorToEdit(null);
         invalidateClientCache("/api/vendors");
+        invalidateClientCache("/api/history");
         fetchVendors();
       } else {
         toast.error("Update Failed", data.error || "Could not update vendor.");
@@ -248,6 +249,7 @@ export default function VendorsPage() {
       });
       if (res.ok) {
         invalidateClientCache("/api/vendors");
+        invalidateClientCache("/api/history");
         if (newStatus === "active") {
           toast.success("Vendor Activated", `${v.name} is now Active.`);
         } else {
@@ -280,6 +282,7 @@ export default function VendorsPage() {
         );
         setVendorToDelete(null);
         invalidateClientCache("/api/vendors");
+        invalidateClientCache("/api/history");
         fetchVendors();
       } else {
         toast.error("Delete Failed", data.error || "Could not delete vendor.");
@@ -395,6 +398,7 @@ export default function VendorsPage() {
           ) : (
             filtered.map((v) => {
               const isActive = (v.status || "active") === "active";
+              const hasRecords = Boolean(v.hasRecords || (v.invoiceCount || 0) > 0);
 
               return (
                 <div
@@ -453,14 +457,36 @@ export default function VendorsPage() {
                         >
                           <Edit3 className="w-4 h-4" />
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => setVendorToDelete(v)}
-                          title="Delete Vendor"
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {hasRecords ? (
+                          <span
+                            className="relative group/del inline-flex"
+                            title="Has invoices, deactivate instead"
+                          >
+                            <button
+                              type="button"
+                              disabled
+                              aria-label="Has invoices, deactivate instead"
+                              className="p-1.5 rounded-lg text-slate-300 cursor-not-allowed opacity-60"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                            <span
+                              role="tooltip"
+                              className="pointer-events-none opacity-0 group-hover/del:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-1.5 z-20 whitespace-nowrap px-2.5 py-1 rounded-md bg-slate-900 text-white text-[11px] font-medium shadow-md"
+                            >
+                              Has invoices, deactivate instead
+                            </span>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setVendorToDelete(v)}
+                            title="Delete Vendor"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </div>
 

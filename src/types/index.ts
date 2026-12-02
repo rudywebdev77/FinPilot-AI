@@ -36,6 +36,7 @@ export interface IVendor {
   };
   totalSpend: number;
   invoiceCount: number;
+  hasRecords?: boolean;
   status: VendorStatus;
   createdAt: string;
   updatedAt: string;
@@ -189,6 +190,7 @@ export type AuditAction =
   | 'USER_DELETE'
   | 'VENDOR_CREATE'
   | 'VENDOR_UPDATE'
+  | 'VENDOR_DEACTIVATE'
   | 'VENDOR_DELETE'
   | 'INVOICE_UPLOAD'
   | 'INVOICE_EXTRACT'

@@ -30,6 +30,9 @@ function getActionBadgeClasses(action: string): string {
   if (action.includes("REJECTED") || action.includes("DELETE")) {
     return "bg-rose-50 text-rose-700 border-rose-200";
   }
+  if (action.includes("DEACTIVATE")) {
+    return "bg-amber-50 text-amber-700 border-amber-200";
+  }
   if (action.includes("UPDATE") || action.includes("MATCH") || action.includes("SUBMITTED")) {
     return "bg-blue-50 text-blue-700 border-blue-200";
   }

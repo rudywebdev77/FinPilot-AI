@@ -1,17 +1,58 @@
 import { NextRequest, NextResponse } from "next/server";
 import { mockStore } from "@/lib/db/mockStore";
 import { Vendor } from "@/lib/models/Vendor";
+import { Invoice } from "@/lib/models/Invoice";
+import { PurchaseOrder } from "@/lib/models/PurchaseOrder";
 import { connectToDatabase } from "@/lib/db/mongodb";
+
+function attachVendorRecords<T extends { _id: any; name: string; invoiceCount?: number }>(
+  vendors: T[],
+  invoices: { vendorId?: any; vendorName?: string }[],
+  purchaseOrders: { vendorId?: any; vendorName?: string }[]
+) {
+  const recordIds = new Set<string>();
+  const recordNames = new Set<string>();
+
+  for (const inv of invoices) {
+    if (inv.vendorId) recordIds.add(String(inv.vendorId));
+    if (inv.vendorName) recordNames.add(inv.vendorName.trim().toLowerCase());
+  }
+  for (const po of purchaseOrders) {
+    if (po.vendorId) recordIds.add(String(po.vendorId));
+    if (po.vendorName) recordNames.add(po.vendorName.trim().toLowerCase());
+  }
+
+  return vendors.map((v) => {
+    const idStr = String(v._id);
+    const nameKey = (v.name || "").trim().toLowerCase();
+    const hasRecords =
+      recordIds.has(idStr) ||
+      recordNames.has(nameKey) ||
+      (v.invoiceCount || 0) > 0;
+    return { ...v, hasRecords };
+  });
+}
 
 export async function GET(req: NextRequest) {
   const conn = await connectToDatabase();
   if (conn) {
     try {
-      const vendors = await Vendor.find().sort({ totalSpend: -1 });
-      return NextResponse.json({ success: true, vendors });
+      const [vendors, invoices, purchaseOrders] = await Promise.all([
+        Vendor.find().sort({ totalSpend: -1 }).lean(),
+        Invoice.find({}, { vendorId: 1, vendorName: 1 }).lean(),
+        PurchaseOrder.find({}, { vendorId: 1, vendorName: 1 }).lean(),
+      ]);
+      return NextResponse.json({
+        success: true,
+        vendors: attachVendorRecords(vendors as any[], invoices as any[], purchaseOrders as any[]),
+      });
     } catch {}
   }
-  const vendors = mockStore.getVendors();
+  const vendors = attachVendorRecords(
+    mockStore.getVendors(),
+    mockStore.getInvoices(),
+    mockStore.getPurchaseOrders()
+  );
   return NextResponse.json({ success: true, vendors });
 }
 
