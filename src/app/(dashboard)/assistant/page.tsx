@@ -36,34 +36,26 @@ interface Message {
   snapshotAt?: string;
 }
 
-const CATEGORIZED_PROMPTS = [
+const QUICK_CHIPS = [
   {
-    category: "Cash Outflows",
+    label: "How much is owed?",
+    query: "How much do we owe vendors this month?",
     icon: DollarSign,
-    color: "text-emerald-500 bg-emerald-50 border-emerald-200",
-    text: "How much do we owe vendors this month?",
-    hint: "Total payables & pending amounts",
   },
   {
-    category: "Discrepancy Audit",
+    label: "PO discrepancy",
+    query: "Explain the PO discrepancy on PO-2024-001",
     icon: AlertTriangle,
-    color: "text-amber-500 bg-amber-50 border-amber-200",
-    text: "Explain the $500 PO discrepancy on PO-2024-001",
-    hint: "TechLogix Infrastructure cluster overage",
   },
   {
-    category: "Past Due",
+    label: "Overdue invoices",
+    query: "Which invoices are overdue?",
     icon: Clock,
-    color: "text-rose-500 bg-rose-50 border-rose-200",
-    text: "Which invoices are overdue?",
-    hint: "Breached payment terms",
   },
   {
-    category: "Fraud Prevention",
+    label: "Duplicate vendors",
+    query: "Which vendors have duplicate invoices?",
     icon: Receipt,
-    color: "text-blue-500 bg-blue-50 border-blue-200",
-    text: "Which vendors have duplicate invoices?",
-    hint: "Identical invoice number submissions",
   },
 ];
 
@@ -175,7 +167,7 @@ export default function AssistantPage() {
   const buildInitialBotMessage = (): Message => ({
     id: "msg_init",
     sender: "assistant",
-    text: "Hello! I am **FinPilot AI**, your financial accounting assistant.\n\nYou can ask me questions about:\n- **Total amount we owe** to vendors this month\n- **Invoices waiting for approval**\n- **Overdue invoices** past payment terms\n- **Purchase order discrepancies**\n- **Duplicate invoice submissions**\n\nHow can I help you today?",
+    text: "Hello! I am **FinPilot AI** — ask me anything about your invoices, vendors, POs, or payables.",
     timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
   });
 
@@ -602,30 +594,20 @@ export default function AssistantPage() {
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Suggested Quick Question Cards */}
-          {messages.length <= 2 && !isHistoricalSession && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 flex-shrink-0">
-              {CATEGORIZED_PROMPTS.map((prompt, idx) => {
-                const Icon = prompt.icon;
-
+          {/* Compact Quick Question Chips (hidden as soon as first message is sent) */}
+          {messages.length === 1 && !isHistoricalSession && (
+            <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
+              {QUICK_CHIPS.map((chip, idx) => {
+                const Icon = chip.icon;
                 return (
                   <button
                     key={idx}
-                    onClick={() => handleSendMessage(prompt.text)}
-                    className="bg-white rounded-xl border border-slate-200/90 p-3 text-left hover:border-slate-400 hover:shadow-md transition-all group flex flex-col justify-between"
+                    type="button"
+                    onClick={() => handleSendMessage(chip.query)}
+                    className="h-8 px-3 rounded-full bg-white border border-slate-200 hover:border-slate-400 hover:bg-slate-50 text-xs font-medium text-slate-700 inline-flex items-center gap-1.5 transition-all shadow-2xs whitespace-nowrap"
                   >
-                    <div className="flex items-center justify-between mb-2">
-                      <span
-                        className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${prompt.color}`}
-                      >
-                        {prompt.category}
-                      </span>
-                      <Icon className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-900 transition-colors" />
-                    </div>
-                    <p className="text-xs font-semibold text-slate-800 line-clamp-2 leading-snug">
-                      {prompt.text}
-                    </p>
-                    <span className="text-[10px] text-slate-400 mt-1 block">{prompt.hint}</span>
+                    <Icon className="w-3.5 h-3.5 text-slate-400" />
+                    <span>{chip.label}</span>
                   </button>
                 );
               })}
