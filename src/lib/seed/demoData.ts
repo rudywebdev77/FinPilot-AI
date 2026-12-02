@@ -400,7 +400,7 @@ export const DEMO_INVOICES: IInvoice[] = [
         },
       ],
     },
-    requiredApprovalRole: "senior_approver",
+    requiredApprovalRole: "admin",
     approvalHistory: [
       {
         step: 1,
@@ -603,7 +603,7 @@ export const DEMO_INVOICES: IInvoice[] = [
       status: "unmatched",
       discrepancyReason: "No matching Purchase Order found for Acme Cloud Services.",
     },
-    requiredApprovalRole: "senior_approver",
+    requiredApprovalRole: "admin",
     approvalHistory: [],
     uploadedBy: {
       id: "usr_accountant_01",

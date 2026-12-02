@@ -28,7 +28,16 @@ export async function GET(
   if (!found) {
     return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
   }
-  return NextResponse.json({ success: true, invoice: found.invoice });
+  const plain =
+    typeof (found.invoice as any)?.toObject === "function"
+      ? (found.invoice as any).toObject()
+      : { ...found.invoice };
+  if (plain.requiredApprovalRole === "manager") {
+    plain.requiredApprovalRole = "finance";
+  } else if (plain.requiredApprovalRole === "senior_approver") {
+    plain.requiredApprovalRole = "admin";
+  }
+  return NextResponse.json({ success: true, invoice: plain });
 }
 
 export async function PUT(

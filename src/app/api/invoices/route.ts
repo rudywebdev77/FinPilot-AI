@@ -9,6 +9,16 @@ import { logAudit } from "@/lib/audit/logger";
 import { validateInvoiceData } from "@/lib/validation/invoiceValidator";
 import { matchPurchaseOrder } from "@/lib/matching/poMatcher";
 
+function normalizeInvoiceRole(inv: any) {
+  const plain = typeof inv?.toObject === "function" ? inv.toObject() : { ...inv };
+  if (plain.requiredApprovalRole === "manager") {
+    plain.requiredApprovalRole = "finance";
+  } else if (plain.requiredApprovalRole === "senior_approver") {
+    plain.requiredApprovalRole = "admin";
+  }
+  return plain;
+}
+
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const status = searchParams.get("status");
@@ -28,13 +38,13 @@ export async function GET(req: NextRequest) {
           { poNumber: { $regex: search, $options: "i" } },
         ];
       }
-      const invoices = await Invoice.find(query).sort({ createdAt: -1 });
+      const invoices = (await Invoice.find(query).sort({ createdAt: -1 })).map(normalizeInvoiceRole);
       return NextResponse.json({ success: true, invoices });
     } catch {}
   }
 
   // Instant in-memory response (< 1ms)
-  let invoices = mockStore.getInvoices();
+  let invoices = mockStore.getInvoices().map(normalizeInvoiceRole);
   if (status && status !== "all") {
     invoices = invoices.filter((i) => i.status === status);
   }
