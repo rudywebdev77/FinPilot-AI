@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { mockStore } from "@/lib/db/mockStore";
 import { Invoice } from "@/lib/models/Invoice";
+import { Vendor } from "@/lib/models/Vendor";
 import { connectToDatabase } from "@/lib/db/mongodb";
 import { getAuthUser } from "@/lib/auth/rbac";
 import { getRoleDisplayName } from "@/lib/utils";
@@ -78,6 +79,34 @@ export async function POST(req: NextRequest) {
       fileUrl,
       extractedText,
     } = body;
+
+    // Block uploading/creating an invoice for an inactive vendor
+    if (vendorName && typeof vendorName === "string") {
+      const normalizedVendor = vendorName.trim().toLowerCase();
+      let matchedVendor: any = null;
+      const connCheck = await connectToDatabase();
+      if (connCheck) {
+        try {
+          const allVendors = await Vendor.find({}, { name: 1, status: 1 }).lean();
+          matchedVendor = allVendors.find(
+            (v: any) => (v.name || "").trim().toLowerCase() === normalizedVendor
+          );
+        } catch {}
+      }
+      if (!matchedVendor) {
+        matchedVendor = mockStore
+          .getVendors()
+          .find((v) => v.name.trim().toLowerCase() === normalizedVendor);
+      }
+      if (matchedVendor && matchedVendor.status === "inactive") {
+        return NextResponse.json(
+          {
+            error: `Vendor "${matchedVendor.name}" is inactive. Activate the vendor before uploading an invoice.`,
+          },
+          { status: 400 }
+        );
+      }
+    }
 
     const validationResult = await validateInvoiceData({
       invoiceNumber,

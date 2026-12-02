@@ -48,6 +48,9 @@ function formatActionLabel(action: string): string {
 
 function formatDetails(details: Record<string, any> | undefined): string {
   if (!details || Object.keys(details).length === 0) return "—";
+  if (typeof details.summary === "string" && details.summary.trim()) {
+    return details.summary.trim();
+  }
   const parts: string[] = [];
   if (details.invoiceNumber) parts.push(`Invoice #${details.invoiceNumber}`);
   if (details.vendorName) parts.push(details.vendorName);

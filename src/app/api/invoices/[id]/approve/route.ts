@@ -3,6 +3,7 @@ import { getAuthUser, canUserApproveInvoice } from "@/lib/auth/rbac";
 import { getRoleDisplayName } from "@/lib/utils";
 import { mockStore } from "@/lib/db/mockStore";
 import { Invoice } from "@/lib/models/Invoice";
+import { Vendor } from "@/lib/models/Vendor";
 import { connectToDatabase } from "@/lib/db/mongodb";
 import { logAudit } from "@/lib/audit/logger";
 
@@ -76,6 +77,42 @@ export async function POST(
         );
       }
     } else {
+      if (action === "approved") {
+        const normalizedVendor = (invoice.vendorName || "").trim().toLowerCase();
+        let matchedVendor: any = null;
+        try {
+          const conn = await connectToDatabase();
+          if (conn) {
+            if (invoice.vendorId) {
+              matchedVendor = await Vendor.findById(invoice.vendorId).lean();
+            }
+            if (!matchedVendor && normalizedVendor) {
+              const allVendors = await Vendor.find({}, { name: 1, status: 1 }).lean();
+              matchedVendor = allVendors.find(
+                (v: any) => (v.name || "").trim().toLowerCase() === normalizedVendor
+              );
+            }
+          }
+        } catch {}
+        if (!matchedVendor) {
+          matchedVendor = mockStore
+            .getVendors()
+            .find(
+              (v) =>
+                (invoice.vendorId && v._id === String(invoice.vendorId)) ||
+                v.name.trim().toLowerCase() === normalizedVendor
+            );
+        }
+        if (matchedVendor && matchedVendor.status === "inactive") {
+          return NextResponse.json(
+            {
+              error: `Cannot approve invoice: vendor "${matchedVendor.name}" is inactive. Activate the vendor first.`,
+            },
+            { status: 400 }
+          );
+        }
+      }
+
       // Enforce role-based approval limits
       const check = canUserApproveInvoice(authUser.role, invoice.totalAmount, hasDiscrepancy);
       if (!check.canApprove && action === "approved") {

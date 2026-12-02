@@ -7,6 +7,9 @@ import { connectToDatabase } from "@/lib/db/mongodb";
 import { getAuthUser } from "@/lib/auth/rbac";
 import { logAudit } from "@/lib/audit/logger";
 
+const TAX_ID_REGEX = /^\d{2}-\d{7}$/;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -20,9 +23,18 @@ export async function GET(
   const conn = await connectToDatabase();
   if (conn) {
     try {
-      const vendor = await Vendor.findById(id);
+      const vendor = await Vendor.findById(id).lean();
       if (vendor) {
-        return NextResponse.json({ success: true, vendor });
+        const nameRegex = new RegExp(`^${escapeRegex((vendor as any).name.trim())}$`, "i");
+        const [invoices, purchaseOrders] = await Promise.all([
+          Invoice.find({ $or: [{ vendorId: id }, { vendorName: nameRegex }] })
+            .sort({ invoiceDate: -1 })
+            .lean(),
+          PurchaseOrder.find({ $or: [{ vendorId: id }, { vendorName: nameRegex }] })
+            .sort({ orderDate: -1 })
+            .lean(),
+        ]);
+        return NextResponse.json({ success: true, vendor, invoices, purchaseOrders });
       }
     } catch {}
   }
@@ -32,7 +44,19 @@ export async function GET(
     return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
   }
 
-  return NextResponse.json({ success: true, vendor: mockVendor });
+  const nameKey = mockVendor.name.trim().toLowerCase();
+  const invoices = mockStore
+    .getInvoices()
+    .filter(
+      (inv) => inv.vendorId === id || (inv.vendorName || "").trim().toLowerCase() === nameKey
+    );
+  const purchaseOrders = mockStore
+    .getPurchaseOrders()
+    .filter(
+      (po) => po.vendorId === id || (po.vendorName || "").trim().toLowerCase() === nameKey
+    );
+
+  return NextResponse.json({ success: true, vendor: mockVendor, invoices, purchaseOrders });
 }
 
 export async function PUT(
@@ -41,12 +65,18 @@ export async function PUT(
 ) {
   try {
     const authUser = getAuthUser(req);
+    if (authUser && !["admin", "finance"].includes(authUser.role)) {
+      return NextResponse.json(
+        { error: "Only Admin or Finance users can edit vendors." },
+        { status: 403 }
+      );
+    }
+
     const { id } = await params;
     const body = await req.json();
 
     const { name, vendorCode, taxId, email, paymentTerms, status, address, phone } = body;
 
-    // Field validations if provided
     if (name !== undefined && (typeof name !== "string" || name.trim().length < 2)) {
       return NextResponse.json(
         { error: "Vendor name must be at least 2 characters." },
@@ -54,14 +84,18 @@ export async function PUT(
       );
     }
 
-    if (email !== undefined) {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(email.trim())) {
-        return NextResponse.json(
-          { error: "Please provide a valid billing email address." },
-          { status: 400 }
-        );
-      }
+    if (email !== undefined && (typeof email !== "string" || !EMAIL_REGEX.test(email.trim()))) {
+      return NextResponse.json(
+        { error: "Please provide a valid billing email address." },
+        { status: 400 }
+      );
+    }
+
+    if (taxId !== undefined && (typeof taxId !== "string" || !TAX_ID_REGEX.test(taxId.trim()))) {
+      return NextResponse.json(
+        { error: "Tax ID / EIN must match format XX-XXXXXXX (e.g. 12-3456789)." },
+        { status: 400 }
+      );
     }
 
     if (status !== undefined && !["active", "inactive"].includes(status)) {
@@ -71,9 +105,47 @@ export async function PUT(
       );
     }
 
+    let existingVendor: any = null;
+    const conn = await connectToDatabase();
+    if (conn) {
+      try {
+        existingVendor = await Vendor.findById(id).lean();
+      } catch {}
+    }
+    if (!existingVendor) {
+      existingVendor = mockStore.getVendorById(id);
+    }
+    if (!existingVendor) {
+      return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
+    }
+
+    // Vendor Code is immutable once created
+    if (
+      vendorCode !== undefined &&
+      typeof vendorCode === "string" &&
+      vendorCode.trim().toUpperCase() !== String(existingVendor.vendorCode).toUpperCase()
+    ) {
+      return NextResponse.json(
+        { error: "Vendor Code is locked after creation and cannot be changed." },
+        { status: 400 }
+      );
+    }
+
+    // Tax ID changes are restricted to Admin only
+    if (
+      taxId !== undefined &&
+      taxId.trim() !== String(existingVendor.taxId || "").trim() &&
+      authUser &&
+      authUser.role !== "admin"
+    ) {
+      return NextResponse.json(
+        { error: "Only Admin can change a vendor's Tax ID." },
+        { status: 403 }
+      );
+    }
+
     const updates: any = {};
     if (name !== undefined) updates.name = name.trim();
-    if (vendorCode !== undefined) updates.vendorCode = vendorCode.trim().toUpperCase();
     if (taxId !== undefined) updates.taxId = taxId.trim();
     if (email !== undefined) updates.email = email.trim().toLowerCase();
     if (paymentTerms !== undefined) updates.paymentTerms = paymentTerms;
@@ -81,36 +153,53 @@ export async function PUT(
     if (address !== undefined) updates.address = address;
     if (phone !== undefined) updates.phone = phone;
 
-    let previousStatus: string | undefined;
     let updatedVendor: any = null;
-    const conn = await connectToDatabase();
     if (conn) {
       try {
-        const existing = await Vendor.findById(id).lean();
-        if (existing) {
-          previousStatus = (existing as any).status;
-          updatedVendor = await Vendor.findByIdAndUpdate(id, updates, { new: true });
-        }
+        updatedVendor = await Vendor.findByIdAndUpdate(id, updates, { new: true });
       } catch {}
     }
-
     if (!updatedVendor) {
-      const existingMock = mockStore.getVendorById(id);
-      if (existingMock) {
-        previousStatus = existingMock.status;
-        updatedVendor = mockStore.updateVendor(id, updates);
-      }
+      updatedVendor = mockStore.updateVendor(id, updates);
     }
-
     if (!updatedVendor) {
       return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
     }
 
-    const isDeactivation = updates.status === "inactive" && previousStatus !== "inactive";
+    const actorName = authUser?.name || "User";
+    const changedFields: string[] = [];
+    if (updates.name && updates.name !== existingVendor.name) {
+      changedFields.push(`Name changed (${existingVendor.name} → ${updates.name})`);
+    }
+    if (updates.email && updates.email !== existingVendor.email) {
+      changedFields.push(`Email changed (${existingVendor.email} → ${updates.email})`);
+    }
+    if (updates.taxId && updates.taxId !== existingVendor.taxId) {
+      changedFields.push(`Tax ID changed (${existingVendor.taxId} → ${updates.taxId})`);
+    }
+    if (updates.paymentTerms && updates.paymentTerms !== existingVendor.paymentTerms) {
+      changedFields.push(`Payment terms changed (${existingVendor.paymentTerms} → ${updates.paymentTerms})`);
+    }
+    if (updates.status && updates.status !== existingVendor.status) {
+      changedFields.push(`Status changed (${existingVendor.status} → ${updates.status})`);
+    }
+    if (updates.address) {
+      const prevAddr = `${existingVendor.address?.city || ""}, ${existingVendor.address?.state || ""}, ${existingVendor.address?.country || "USA"}`;
+      const nextAddr = `${updates.address?.city || ""}, ${updates.address?.state || ""}, ${updates.address?.country || "USA"}`;
+      if (prevAddr !== nextAddr) {
+        changedFields.push("Address updated");
+      }
+    }
+
+    const isDeactivation = updates.status === "inactive" && existingVendor.status !== "inactive";
+    const summary =
+      changedFields.length > 0
+        ? `${changedFields.join("; ")} by ${actorName}`
+        : `Vendor ${updatedVendor.name} updated by ${actorName}`;
 
     await logAudit({
       userId: authUser?.userId || "user_sys",
-      userName: authUser?.name || "User",
+      userName: actorName,
       userRole: authUser?.role || "admin",
       action: isDeactivation ? "VENDOR_DEACTIVATE" : "VENDOR_UPDATE",
       entityType: "Vendor",
@@ -119,7 +208,8 @@ export async function PUT(
         vendorName: updatedVendor.name,
         vendorCode: updatedVendor.vendorCode,
         status: updatedVendor.status,
-        ...(previousStatus ? { previousStatus } : {}),
+        previousStatus: existingVendor.status,
+        summary,
         updates,
       },
     });
@@ -139,6 +229,12 @@ export async function DELETE(
 ) {
   try {
     const authUser = getAuthUser(req);
+    if (authUser && !["admin", "finance"].includes(authUser.role)) {
+      return NextResponse.json(
+        { error: "Only Admin or Finance users can delete vendors." },
+        { status: 403 }
+      );
+    }
     const { id } = await params;
 
     let deleted = false;

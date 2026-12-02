@@ -56,7 +56,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, {
   accountant: {
     canUploadInvoices: true,
     canEditInvoices: true,
-    canCreateVendors: true,
+    canCreateVendors: false,
     canCreatePOs: true,
     canApproveUnder1k: false,
     canApprove1kTo5k: false,

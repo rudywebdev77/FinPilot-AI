@@ -36,6 +36,9 @@ export interface IVendor {
   };
   totalSpend: number;
   invoiceCount: number;
+  openInvoiceCount?: number;
+  outstandingBalance?: number;
+  overdueBalance?: number;
   hasRecords?: boolean;
   status: VendorStatus;
   createdAt: string;
