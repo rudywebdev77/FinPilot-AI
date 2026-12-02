@@ -205,11 +205,11 @@ export default function HistoryPage() {
     if (tab.id === "Vendor") return user?.role === "admin" || user?.role === "finance";
     return true;
   }).map((tab) =>
-    tab.id === "User" && !isAdmin ? { ...tab, label: "Activity" } : tab
+    tab.id === "User" && !isAdmin ? { ...tab, label: "My Activity" } : tab
   );
 
   const getDisplayCategory = (entityType: string) =>
-    !isAdmin && entityType === "User" ? "Activity" : entityType;
+    !isAdmin && entityType === "User" ? "My Activity" : entityType;
 
   const subtitleText =
     user?.role === "admin"
