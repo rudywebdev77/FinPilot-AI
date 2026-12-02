@@ -30,7 +30,6 @@ export default function ApprovalsPage() {
   const [selectedInvoice, setSelectedInvoice] = useState<IInvoice | null>(null);
   const [decisionComment, setDecisionComment] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
 
   const fetchInvoices = async () => {
     try {
@@ -51,7 +50,6 @@ export default function ApprovalsPage() {
 
   const handleDecision = async (invoiceId: string, action: "approved" | "rejected") => {
     setActionLoading(true);
-    setFeedback(null);
     try {
       const res = await fetch(`/api/invoices/${invoiceId}/approve`, {
         method: "POST",
@@ -71,7 +69,6 @@ export default function ApprovalsPage() {
             `Invoice #${selectedInvoice?.invoiceNumber || invoiceId} has been rejected.`
           );
         }
-        setFeedback(`Invoice ${action} successfully!`);
         setSelectedInvoice(null);
         setDecisionComment("");
         invalidateClientCache("/api/invoices");
@@ -158,13 +155,6 @@ export default function ApprovalsPage() {
             </button>
           </div>
         </div>
-
-        {feedback && (
-          <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-semibold flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4" />
-            <span>{feedback}</span>
-          </div>
-        )}
 
         {/* Approvals Table */}
         <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
