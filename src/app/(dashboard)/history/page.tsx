@@ -202,10 +202,14 @@ export default function HistoryPage() {
   }, [fetchHistory]);
 
   const visibleTabs = ENTITY_TABS.filter((tab) => {
-    if (tab.id === "Users") return isAdmin;
     if (tab.id === "Vendor") return user?.role === "admin" || user?.role === "finance";
     return true;
-  });
+  }).map((tab) =>
+    tab.id === "User" && !isAdmin ? { ...tab, label: "Activity" } : tab
+  );
+
+  const getDisplayCategory = (entityType: string) =>
+    !isAdmin && entityType === "User" ? "Activity" : entityType;
 
   const subtitleText =
     user?.role === "admin"
@@ -240,7 +244,7 @@ export default function HistoryPage() {
       const rows = logs.map((l) =>
         [
           formatActionLabel(l.action),
-          l.entityType,
+          getDisplayCategory(l.entityType),
           l.userName,
           getRoleDisplayName(l.userRole),
           formatDetails(l.details),
@@ -503,7 +507,7 @@ export default function HistoryPage() {
                           <td className="py-3.5 px-4 whitespace-nowrap">
                             <div className="flex items-center gap-1.5 text-slate-700 font-semibold">
                               <CategoryIcon className="w-3.5 h-3.5 text-slate-400" />
-                              <span>{log.entityType}</span>
+                              <span>{getDisplayCategory(log.entityType)}</span>
                             </div>
                           </td>
 
