@@ -24,8 +24,15 @@ import {
   Save,
   X,
   AlertCircle,
+  RotateCcw,
 } from "lucide-react";
-import { formatCurrency, formatDate, getStatusBadgeClasses, getRoleBadgeColor } from "@/lib/utils";
+import {
+  formatCurrency,
+  formatDate,
+  getStatusBadgeClasses,
+  getRoleBadgeColor,
+  getRoleDisplayName,
+} from "@/lib/utils";
 import { IInvoice } from "@/types";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { canUserApproveInvoice } from "@/lib/auth/rbac";
@@ -59,6 +66,11 @@ export default function InvoiceDetailPage() {
   // Delete Modal State
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  // Void / Reverse Modal State
+  const [isVoidModalOpen, setIsVoidModalOpen] = useState(false);
+  const [voidReason, setVoidReason] = useState("");
+  const [voiding, setVoiding] = useState(false);
 
   const invoiceId = params.id as string;
 
@@ -220,6 +232,38 @@ export default function InvoiceDetailPage() {
     }
   };
 
+  const handleVoidInvoice = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!voidReason.trim()) {
+      toast.error("Reason Required", "Please provide a reason for voiding/reversing this invoice.");
+      return;
+    }
+    setVoiding(true);
+    try {
+      const res = await fetch(`/api/invoices/${invoiceId}/approve`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "voided", comments: voidReason.trim() }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        toast.warning(
+          "Approval Voided / Reversed",
+          `Invoice #${invoice?.invoiceNumber} has been voided and recorded in the audit trail.`
+        );
+        setIsVoidModalOpen(false);
+        setVoidReason("");
+        fetchInvoice();
+      } else {
+        toast.error("Void Failed", data.error || "Could not void invoice.");
+      }
+    } catch (err: any) {
+      toast.error("Error", err.message || "Failed to void invoice.");
+    } finally {
+      setVoiding(false);
+    }
+  };
+
   if (loading) {
     return (
       <div>
@@ -250,6 +294,74 @@ export default function InvoiceDetailPage() {
   const isOverPO = invoice.poMatchResult?.status === "over_po";
   const hasDiscrepancy =
     isOverPO || (invoice.poMatchResult?.difference && invoice.poMatchResult.difference > 0);
+  const isOverdue = Boolean(
+    invoice.dueDate &&
+      !isNaN(new Date(invoice.dueDate).getTime()) &&
+      new Date(invoice.dueDate) < new Date() &&
+      invoice.status !== "paid"
+  );
+
+  const canEdit = invoice.status !== "approved" && invoice.status !== "paid";
+  const canDelete = role === "admin" && (invoice.status === "draft" || invoice.status === "rejected");
+  const canVoid =
+    invoice.status === "approved" &&
+    (role === "finance" || role === "admin" || role === "senior_approver");
+
+  const lastApproval = [...(invoice.approvalHistory || [])]
+    .reverse()
+    .find((h) => h.action === "approved");
+
+  const formatDateTime = (val?: string) => {
+    if (!val) return "N/A";
+    const d = new Date(val);
+    if (isNaN(d.getTime())) return "N/A";
+    return d.toLocaleString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  };
+
+  // Build complete lifecycle audit events (Upload + PO Match + Approvals/Void)
+  const timelineEvents = [
+    ...(invoice.approvalHistory || []).map((item) => ({
+      title: item.approverName,
+      subtitle: `Role: ${getRoleDisplayName(item.approverRole)} • ${item.action.replace("_", " ").toUpperCase()}`,
+      timestamp: item.timestamp,
+      details: item.comments || `Invoice ${item.action} by ${item.approverName}.`,
+      dotColor:
+        item.action === "approved"
+          ? "bg-emerald-600"
+          : item.action === "voided" || item.action === "rejected"
+          ? "bg-rose-600"
+          : "bg-slate-900",
+    })),
+    ...(invoice.poMatchResult
+      ? [
+          {
+            title: "PO Matching Engine",
+            subtitle: `System • ${invoice.poNumber ? `PO: ${invoice.poNumber}` : "2-Way Check"}`,
+            timestamp: invoice.createdAt,
+            details:
+              invoice.poMatchResult.status === "exact"
+                ? "2-Way PO Match verified ($0.00 variance)."
+                : invoice.poMatchResult.status === "over_po"
+                ? `PO variance detected (+${formatCurrency(invoice.poMatchResult.difference || 0)} over PO).`
+                : "PO matching completed.",
+            dotColor: invoice.poMatchResult.status === "over_po" ? "bg-amber-500" : "bg-blue-600",
+          },
+        ]
+      : []),
+    {
+      title: "Invoice Uploaded",
+      subtitle: "Role: Staff Accountant",
+      timestamp: invoice.createdAt,
+      details: `Recorded ${invoice.fileName || `Invoice #${invoice.invoiceNumber}`} (${formatCurrency(invoice.totalAmount)}).`,
+      dotColor: "bg-slate-700",
+    },
+  ];
 
   // Check current role authorization
   const authCheck = canUserApproveInvoice(role, invoice.totalAmount, Boolean(hasDiscrepancy));
@@ -261,7 +373,7 @@ export default function InvoiceDetailPage() {
         subtitle={`${invoice.vendorName} • Issued ${formatDate(invoice.invoiceDate)}`}
       />
 
-      <div className="p-8 max-w-7xl mx-auto space-y-6">
+      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
         {/* Navigation Breadcrumb & Status Bar */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <Link
@@ -272,38 +384,63 @@ export default function InvoiceDetailPage() {
             <span>Back to Invoices</span>
           </Link>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <span
               className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold border uppercase tracking-wider ${badge.bg} ${badge.text} ${badge.border}`}
             >
               {invoice.status.replace("_", " ")}
             </span>
 
+            {isOverdue && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 uppercase tracking-wider">
+                <AlertTriangle className="w-3 h-3" />
+                Overdue
+              </span>
+            )}
+
             <span className="text-xl font-extrabold text-slate-900">
               {formatCurrency(invoice.totalAmount)}
             </span>
 
-            <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
-              <button
-                type="button"
-                onClick={handleOpenEdit}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-xs transition-colors"
-                title="Edit invoice details"
-              >
-                <Edit3 className="w-3.5 h-3.5 text-slate-500" />
-                <span>Edit</span>
-              </button>
+            {(canEdit || canDelete || canVoid) && (
+              <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
+                {canEdit && (
+                  <button
+                    type="button"
+                    onClick={handleOpenEdit}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-xs transition-colors"
+                    title="Edit invoice details"
+                  >
+                    <Edit3 className="w-3.5 h-3.5 text-slate-500" />
+                    <span>Edit</span>
+                  </button>
+                )}
 
-              <button
-                type="button"
-                onClick={() => setIsDeleteModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold shadow-xs transition-colors"
-                title="Delete invoice"
-              >
-                <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-                <span>Delete</span>
-              </button>
-            </div>
+                {canVoid && (
+                  <button
+                    type="button"
+                    onClick={() => setIsVoidModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold shadow-xs transition-colors"
+                    title="Void / Reverse approved invoice"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 text-amber-700" />
+                    <span>Void / Reverse</span>
+                  </button>
+                )}
+
+                {canDelete && (
+                  <button
+                    type="button"
+                    onClick={() => setIsDeleteModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold shadow-xs transition-colors"
+                    title="Delete invoice"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                    <span>Delete</span>
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -413,16 +550,40 @@ export default function InvoiceDetailPage() {
             </div>
 
             <div className="text-right flex-shrink-0">
-              <span className="text-[10px] font-bold uppercase tracking-wider block text-slate-500">
-                Escalation Required
-              </span>
-              <span
-                className={`text-xs font-bold px-3 py-1 rounded-md border shadow-2xs mt-1 inline-block ${getRoleBadgeColor(
-                  invoice.requiredApprovalRole || "manager"
-                )}`}
-              >
-                {(invoice.requiredApprovalRole || "manager").replace("_", " ").toUpperCase()}
-              </span>
+              {invoice.status === "approved" || invoice.status === "paid" ? (
+                <>
+                  <span className="text-[10px] font-bold uppercase tracking-wider block text-slate-500">
+                    Approved By
+                  </span>
+                  <span className="text-xs font-bold px-3 py-1 rounded-md border shadow-2xs mt-1 inline-block bg-emerald-50 text-emerald-800 border-emerald-200">
+                    {lastApproval
+                      ? `${lastApproval.approverName} (${getRoleDisplayName(lastApproval.approverRole)})`
+                      : getRoleDisplayName(invoice.requiredApprovalRole || "finance")}
+                  </span>
+                </>
+              ) : invoice.status === "rejected" ? (
+                <>
+                  <span className="text-[10px] font-bold uppercase tracking-wider block text-slate-500">
+                    Decision Status
+                  </span>
+                  <span className="text-xs font-bold px-3 py-1 rounded-md border shadow-2xs mt-1 inline-block bg-rose-50 text-rose-800 border-rose-200 uppercase">
+                    Rejected / Voided
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="text-[10px] font-bold uppercase tracking-wider block text-slate-500">
+                    Escalation Required
+                  </span>
+                  <span
+                    className={`text-xs font-bold px-3 py-1 rounded-md border shadow-2xs mt-1 inline-block ${getRoleBadgeColor(
+                      invoice.requiredApprovalRole || "manager"
+                    )}`}
+                  >
+                    {(invoice.requiredApprovalRole || "manager").replace("_", " ").toUpperCase()}
+                  </span>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -483,7 +644,9 @@ export default function InvoiceDetailPage() {
                 <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
                   Extracted Line Items
                 </h4>
-                <span className="text-xs text-slate-500">{invoice.items?.length || 0} items</span>
+                <span className="text-xs text-slate-500">
+                  {invoice.items?.length || 0} {(invoice.items?.length || 0) === 1 ? "item" : "items"}
+                </span>
               </div>
 
               <div className="overflow-x-auto">
@@ -585,11 +748,30 @@ export default function InvoiceDetailPage() {
 
               {/* Status or permission state */}
               {invoice.status === "approved" ? (
-                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs">
-                  <p className="font-bold">This invoice has been approved.</p>
-                  <p className="text-[11px] text-emerald-700 mt-1">
-                    Ready for accounts payable disbursement run.
-                  </p>
+                <div className="space-y-3">
+                  <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs">
+                    <p className="font-bold">This invoice has been approved.</p>
+                    {lastApproval && (
+                      <p className="text-[11px] text-emerald-800 font-medium mt-1">
+                        Approved by <span className="font-bold">{lastApproval.approverName}</span> (
+                        {getRoleDisplayName(lastApproval.approverRole)}) on{" "}
+                        {formatDateTime(lastApproval.timestamp)}.
+                      </p>
+                    )}
+                    <p className="text-[11px] text-emerald-700 mt-1">
+                      Ready for accounts payable disbursement run.
+                    </p>
+                  </div>
+                  {canVoid && (
+                    <button
+                      type="button"
+                      onClick={() => setIsVoidModalOpen(true)}
+                      className="w-full py-2 px-3 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>Void / Reverse Approval</span>
+                    </button>
+                  )}
                 </div>
               ) : invoice.status === "rejected" ? (
                 <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs">
@@ -698,22 +880,22 @@ export default function InvoiceDetailPage() {
               </div>
 
               <div className="space-y-4">
-                {invoice.approvalHistory && invoice.approvalHistory.length > 0 ? (
-                  invoice.approvalHistory.map((item, idx) => (
+                {timelineEvents.length > 0 ? (
+                  timelineEvents.map((ev, idx) => (
                     <div key={idx} className="relative pl-6 pb-2 border-l-2 border-slate-200 last:border-l-0">
-                      <span className="absolute -left-1.5 top-0 w-3 h-3 rounded-full bg-slate-900 ring-4 ring-white" />
+                      <span
+                        className={`absolute -left-1.5 top-0 w-3 h-3 rounded-full ${ev.dotColor} ring-4 ring-white`}
+                      />
                       <div className="text-xs">
-                        <div className="flex items-center justify-between">
-                          <span className="font-bold text-slate-900">{item.approverName}</span>
-                          <span className="text-[10px] text-slate-400">
-                            {formatDate(item.timestamp)}
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-slate-900">{ev.title}</span>
+                          <span className="text-[10px] text-slate-500">
+                            {formatDateTime(ev.timestamp)}
                           </span>
                         </div>
-                        <span className="text-[10px] text-slate-500 capitalize">
-                          Role: {item.approverRole.replace("_", " ")}
-                        </span>
+                        <span className="text-[10px] text-slate-500">{ev.subtitle}</span>
                         <p className="mt-1 text-slate-700 bg-slate-50 p-2 rounded-lg border border-slate-100 text-[11px] leading-relaxed">
-                          {item.comments}
+                          {ev.details}
                         </p>
                       </div>
                     </div>
@@ -902,6 +1084,65 @@ export default function InvoiceDetailPage() {
                   >
                     <Save className="w-3.5 h-3.5" />
                     <span>{saving ? "Saving Changes..." : "Save Updates"}</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* Void / Reverse Modal */}
+        {isVoidModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4 animate-in zoom-in-95 duration-150">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center border border-amber-200 flex-shrink-0">
+                  <RotateCcw className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Void / Reverse Invoice #{invoice.invoiceNumber}?
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                    This will reverse the approval for <span className="font-semibold text-slate-800">{invoice.vendorName}</span> and record this reversal permanently in the audit trail.
+                  </p>
+                </div>
+              </div>
+
+              <form onSubmit={handleVoidInvoice} className="space-y-4">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    Reason for Voiding / Reversing <span className="text-rose-500">*</span>
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={voidReason}
+                    onChange={(e) => setVoidReason(e.target.value)}
+                    placeholder="e.g. Duplicate billing discovered or incorrect vendor amount..."
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-600"
+                    required
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2 border-t">
+                  <button
+                    type="button"
+                    disabled={voiding}
+                    onClick={() => {
+                      setIsVoidModalOpen(false);
+                      setVoidReason("");
+                    }}
+                    className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={voiding}
+                    className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>{voiding ? "Voiding..." : "Confirm Void / Reverse"}</span>
                   </button>
                 </div>
               </form>

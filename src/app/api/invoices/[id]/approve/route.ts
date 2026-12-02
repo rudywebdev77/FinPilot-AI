@@ -19,9 +19,9 @@ export async function POST(
       department: "VP of Finance",
     };
 
-    const { action, comments } = await req.json(); // "approved" | "rejected" | "request_clarification"
+    const { action, comments } = await req.json(); // "approved" | "rejected" | "requested_review" | "voided"
 
-    if (!["approved", "rejected", "requested_review"].includes(action)) {
+    if (!["approved", "rejected", "requested_review", "voided"].includes(action)) {
       return NextResponse.json({ error: "Invalid approval action." }, { status: 400 });
     }
 
@@ -42,20 +42,40 @@ export async function POST(
       invoice.poMatchResult?.status === "over_po" ||
       (invoice.poMatchResult?.difference && invoice.poMatchResult.difference > 0);
 
-    // Enforce role-based approval limits
-    const check = canUserApproveInvoice(authUser.role, invoice.totalAmount, hasDiscrepancy);
-    if (!check.canApprove && action === "approved") {
-      return NextResponse.json(
-        {
-          error:
-            check.reason ||
-            `Your role (${authUser.role}) does not have permission to approve this $${invoice.totalAmount.toLocaleString()} invoice.`,
-        },
-        { status: 403 }
-      );
+    if (action === "voided") {
+      if (!["finance", "admin", "senior_approver"].includes(authUser.role)) {
+        return NextResponse.json(
+          { error: "Only Finance Managers or Administrators can void/reverse an approved invoice." },
+          { status: 403 }
+        );
+      }
+      if (invoice.status !== "approved") {
+        return NextResponse.json(
+          { error: "Only approved invoices can be voided/reversed." },
+          { status: 400 }
+        );
+      }
+    } else {
+      // Enforce role-based approval limits
+      const check = canUserApproveInvoice(authUser.role, invoice.totalAmount, hasDiscrepancy);
+      if (!check.canApprove && action === "approved") {
+        return NextResponse.json(
+          {
+            error:
+              check.reason ||
+              `Your role (${authUser.role}) does not have permission to approve this $${invoice.totalAmount.toLocaleString()} invoice.`,
+          },
+          { status: 403 }
+        );
+      }
     }
 
-    const newStatus = action === "approved" ? "approved" : action === "rejected" ? "rejected" : "pending_approval";
+    const newStatus =
+      action === "approved"
+        ? "approved"
+        : action === "rejected" || action === "voided"
+        ? "rejected"
+        : "pending_approval";
 
     const historyEntry = {
       step: (invoice.approvalHistory?.length || 0) + 1,
@@ -90,7 +110,12 @@ export async function POST(
       userId: authUser.userId,
       userName: authUser.name,
       userRole: authUser.role,
-      action: action === "approved" ? "APPROVAL_APPROVED" : "APPROVAL_REJECTED",
+      action:
+        action === "approved"
+          ? "APPROVAL_APPROVED"
+          : action === "voided"
+          ? "INVOICE_VOIDED"
+          : "APPROVAL_REJECTED",
       entityType: "Invoice",
       entityId: id,
       details: {

@@ -282,14 +282,16 @@ export default function InvoicesPage() {
                               <ChevronRight className="w-3.5 h-3.5" />
                             </Link>
 
-                            <button
-                              type="button"
-                              onClick={() => setInvoiceToDelete(inv)}
-                              className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors"
-                              title="Delete invoice"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                            {role === "admin" && (inv.status === "draft" || inv.status === "rejected") && (
+                              <button
+                                type="button"
+                                onClick={() => setInvoiceToDelete(inv)}
+                                className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors"
+                                title="Delete invoice"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>

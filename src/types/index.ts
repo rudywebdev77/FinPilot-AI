@@ -117,7 +117,7 @@ export interface IApprovalHistory {
   approverRole: UserRole;
   approverId: string;
   approverName: string;
-  action: 'approved' | 'rejected' | 'requested_review';
+  action: 'approved' | 'rejected' | 'requested_review' | 'voided';
   comments?: string;
   timestamp: string;
 }
@@ -193,6 +193,8 @@ export type AuditAction =
   | 'INVOICE_UPLOAD'
   | 'INVOICE_EXTRACT'
   | 'INVOICE_UPDATE'
+  | 'INVOICE_DELETE'
+  | 'INVOICE_VOIDED'
   | 'INVOICE_VALIDATED'
   | 'PO_MATCH'
   | 'APPROVAL_SUBMITTED'
