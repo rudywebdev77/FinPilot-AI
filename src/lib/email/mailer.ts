@@ -1,4 +1,26 @@
 import nodemailer from "nodemailer";
+import { NextRequest } from "next/server";
+
+export function getAppOrigin(req: NextRequest): string {
+  const originHeader = req.headers.get("origin");
+  if (originHeader && /^https?:\/\//i.test(originHeader)) {
+    return originHeader.replace(/\/$/, "");
+  }
+  const forwardedHost = req.headers.get("x-forwarded-host");
+  if (forwardedHost) {
+    const proto = req.headers.get("x-forwarded-proto") || "https";
+    return `${proto}://${forwardedHost}`;
+  }
+  const host = req.headers.get("host");
+  if (host) {
+    const isLocal = host.includes("localhost") || host.startsWith("127.0.0.1");
+    return `${isLocal ? "http" : "https"}://${host}`;
+  }
+  return (process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin || "http://localhost:3000").replace(
+    /\/$/,
+    ""
+  );
+}
 
 export function isSmtpConfigured(): boolean {
   return Boolean(

@@ -5,7 +5,7 @@ import { User } from "@/lib/models/User";
 import { mockStore } from "@/lib/db/mockStore";
 import { getAuthUser } from "@/lib/auth/rbac";
 import { signResetToken } from "@/lib/auth/jwt";
-import { resolveDeliveryEmail, sendPasswordResetEmail } from "@/lib/email/mailer";
+import { getAppOrigin, resolveDeliveryEmail, sendPasswordResetEmail } from "@/lib/email/mailer";
 import { logAudit } from "@/lib/audit/logger";
 import { getRoleDisplayName } from "@/lib/utils";
 
@@ -58,7 +58,7 @@ export async function POST(
       pwdSig,
     });
 
-    const origin = req.nextUrl.origin || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    const origin = getAppOrigin(req);
     const resetUrl = `${origin}/reset-password?token=${encodeURIComponent(token)}`;
     const recipient = resolveDeliveryEmail(targetUser.email, deliveryEmail);
 
