@@ -126,21 +126,36 @@ export default function HistoryPage() {
   };
 
   useEffect(() => {
-    fetchHistory();
-  }, [entityFilter, searchQuery, isAdmin]);
+    if (!user?.id) return;
+    invalidateClientCache("/api/history");
+    fetchHistory(true);
+  }, [entityFilter, searchQuery, user?.id, user?.role]);
+
+  const visibleTabs = ENTITY_TABS.filter((tab) => {
+    if (tab.id === "Users") return isAdmin;
+    if (tab.id === "Vendor") return user?.role === "admin" || user?.role === "finance";
+    return true;
+  });
+
+  const subtitleText =
+    user?.role === "admin"
+      ? "Organization-wide activity log of invoices, approvals, vendors, users, and AI queries."
+      : user?.role === "finance"
+      ? "Financial operations audit trail for invoices, approvals, purchase orders, and vendors."
+      : "Your personal activity history for uploaded invoices, purchase orders, and logins.";
 
   return (
     <div>
       <Topbar
         title="History"
-        subtitle="Activity log of invoices, approvals, purchase orders, vendors, and users."
+        subtitle={subtitleText}
       />
 
       <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
         {/* Filter Bar */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
-            {ENTITY_TABS.map((tab) => (
+            {visibleTabs.map((tab) => (
               <button
                 key={tab.id}
                 type="button"

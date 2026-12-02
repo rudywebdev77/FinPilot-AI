@@ -215,6 +215,14 @@ export default function AssistantPage() {
   }, [historySearch]);
 
   useEffect(() => {
+    setSessionId(createSessionId());
+    setMessages([buildInitialBotMessage()]);
+    setIsHistoricalSession(false);
+    setHistoricalSnapshotAt(null);
+    setSessions([]);
+  }, [user?.id]);
+
+  useEffect(() => {
     fetchSessions();
   }, [fetchSessions, user?.id]);
 
