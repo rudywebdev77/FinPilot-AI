@@ -117,7 +117,7 @@ export interface IApprovalHistory {
   approverRole: UserRole;
   approverId: string;
   approverName: string;
-  action: 'approved' | 'rejected' | 'requested_review' | 'voided';
+  action: 'approved' | 'rejected' | 'requested_review' | 'voided' | 'paid';
   comments?: string;
   timestamp: string;
 }

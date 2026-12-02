@@ -37,6 +37,7 @@ export default function InvoicesPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [invoiceToDelete, setInvoiceToDelete] = useState<IInvoice | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [markingPaidId, setMarkingPaidId] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -117,6 +118,32 @@ export default function InvoicesPage() {
     }
   };
 
+  const handleMarkAsPaid = async (inv: IInvoice) => {
+    setMarkingPaidId(inv._id);
+    try {
+      const res = await fetch(`/api/invoices/${inv._id}/approve`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "paid" }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        toast.success(
+          "Invoice Marked as Paid!",
+          `Invoice #${inv.invoiceNumber} has been marked as paid.`
+        );
+        invalidateClientCache("/api/invoices");
+        fetchInvoices();
+      } else {
+        toast.error("Action Failed", data.error || "Could not mark invoice as paid.");
+      }
+    } catch (err: any) {
+      toast.error("Error", err.message || "Failed to update invoice.");
+    } finally {
+      setMarkingPaidId(null);
+    }
+  };
+
   return (
     <div>
       <Topbar
@@ -124,7 +151,7 @@ export default function InvoicesPage() {
         subtitle="View and manage all vendor invoices."
       />
 
-      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
+      <div className="p-4 sm:p-6 lg:p-8 max-w-[1400px] mx-auto space-y-6">
         {/* Header Actions */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
@@ -179,15 +206,15 @@ export default function InvoicesPage() {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider">
                 <tr>
-                  <th className="py-3 px-4">Invoice #</th>
-                  <th className="py-3 px-4">Vendor</th>
-                  <th className="py-3 px-4">Issue Date</th>
-                  <th className="py-3 px-4">Due Date</th>
-                  <th className="py-3 px-4">PO Match Status</th>
-                  <th className="py-3 px-4">Total Amount</th>
-                  <th className="py-3 px-4">Approval Queue</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Action</th>
+                  <th className="py-3 px-4 whitespace-nowrap">Invoice #</th>
+                  <th className="py-3 px-4 whitespace-nowrap">Vendor</th>
+                  <th className="py-3 px-4 whitespace-nowrap">Issue Date</th>
+                  <th className="py-3 px-4 whitespace-nowrap">Due Date</th>
+                  <th className="py-3 px-4 whitespace-nowrap">PO Match Status</th>
+                  <th className="py-3 px-4 whitespace-nowrap">Total Amount</th>
+                  <th className="py-3 px-4 whitespace-nowrap">Approver</th>
+                  <th className="py-3 px-4 whitespace-nowrap">Status</th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -207,6 +234,15 @@ export default function InvoicesPage() {
                   invoices.map((inv) => {
                     const badge = getStatusBadgeClasses(inv.status);
                     const isOverPO = inv.poMatchResult?.status === "over_po";
+                    const isOverdue = Boolean(
+                      inv.dueDate &&
+                        !isNaN(new Date(inv.dueDate).getTime()) &&
+                        new Date(inv.dueDate) < new Date() &&
+                        inv.status !== "paid"
+                    );
+                    const lastApproval = [...(inv.approvalHistory || [])]
+                      .reverse()
+                      .find((h) => h.action === "approved");
 
                     return (
                       <tr
@@ -215,7 +251,7 @@ export default function InvoicesPage() {
                           isOverPO ? "bg-amber-50/30" : ""
                         }`}
                       >
-                        <td className="py-3 px-4 font-mono font-semibold text-slate-900">
+                        <td className="py-3 px-4 font-mono font-semibold text-slate-900 whitespace-nowrap">
                           <Link
                             href={`/invoices/${inv._id}`}
                             className="hover:text-indigo-600 flex items-center gap-1.5"
@@ -230,59 +266,103 @@ export default function InvoicesPage() {
                               {inv.vendorName}
                             </span>
                             {inv.poNumber && (
-                              <span className="text-[10px] text-slate-400 font-mono">
+                              <span className="text-[10px] text-slate-500 font-mono whitespace-nowrap">
                                 PO: {inv.poNumber}
                               </span>
                             )}
                           </div>
                         </td>
 
-                        <td className="py-3 px-4 text-slate-600">{formatDate(inv.invoiceDate)}</td>
-                        <td className="py-3 px-4 text-slate-600">{formatDate(inv.dueDate)}</td>
+                        <td className="py-3 px-4 text-slate-600 whitespace-nowrap">
+                          {formatDate(inv.invoiceDate)}
+                        </td>
+                        <td className="py-3 px-4 text-slate-600 whitespace-nowrap">
+                          {formatDate(inv.dueDate)}
+                        </td>
 
-                        <td className="py-3 px-4">
+                        <td className="py-3 px-4 whitespace-nowrap">
                           {inv.poMatchResult?.status === "exact" ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
                               <CheckCircle2 className="w-3 h-3" />
                               <span>2-Way Match ($0)</span>
                             </span>
                           ) : inv.poMatchResult?.status === "over_po" ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-100 text-amber-900 border border-amber-300">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-100 text-amber-900 border border-amber-300 whitespace-nowrap">
                               <AlertTriangle className="w-3 h-3 text-amber-600" />
                               <span>+${inv.poMatchResult.difference.toFixed(2)} Over PO</span>
                             </span>
                           ) : (
-                            <span className="text-slate-400 text-[11px]">No PO Match</span>
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
+                              <AlertTriangle className="w-3 h-3 text-amber-600" />
+                              <span>No PO Match</span>
+                            </span>
                           )}
                         </td>
 
-                        <td className="py-3 px-4 font-bold text-slate-900 text-sm">
+                        <td className="py-3 px-4 font-bold text-slate-900 text-sm whitespace-nowrap">
                           {formatCurrency(inv.totalAmount)}
                         </td>
 
-                        <td className="py-3 px-4">
-                          <span
-                            className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${getRoleBadgeColor(
-                              inv.requiredApprovalRole || "manager"
-                            )}`}
-                          >
-                            {getRoleDisplayName(inv.requiredApprovalRole || "manager")}
-                          </span>
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          {(inv.status === "approved" || inv.status === "paid") && lastApproval ? (
+                            <div className="flex items-center gap-1.5 whitespace-nowrap">
+                              <span className="font-semibold text-slate-800">
+                                {lastApproval.approverName}
+                              </span>
+                              <span
+                                className={`text-[10px] font-semibold px-2 py-0.5 rounded border whitespace-nowrap ${getRoleBadgeColor(
+                                  lastApproval.approverRole
+                                )}`}
+                              >
+                                {getRoleDisplayName(lastApproval.approverRole)}
+                              </span>
+                            </div>
+                          ) : (
+                            <span
+                              className={`inline-block text-[10px] font-semibold px-2 py-0.5 rounded border whitespace-nowrap ${getRoleBadgeColor(
+                                inv.requiredApprovalRole || "manager"
+                              )}`}
+                            >
+                              {getRoleDisplayName(inv.requiredApprovalRole || "manager")}
+                            </span>
+                          )}
                         </td>
 
-                        <td className="py-3 px-4">
-                          <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border uppercase tracking-wide ${badge.bg} ${badge.text} ${badge.border}`}
-                          >
-                            {inv.status.replace("_", " ")}
-                          </span>
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <div className="flex items-center gap-1.5 whitespace-nowrap">
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border uppercase tracking-wide whitespace-nowrap ${badge.bg} ${badge.text} ${badge.border}`}
+                            >
+                              {inv.status.replace("_", " ")}
+                            </span>
+                            {isOverdue && (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 uppercase tracking-wide whitespace-nowrap">
+                                Overdue
+                              </span>
+                            )}
+                          </div>
                         </td>
 
-                        <td className="py-3 px-4 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
+                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                          <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
+                            {inv.status === "approved" &&
+                              (role === "finance" || role === "admin") && (
+                                <button
+                                  type="button"
+                                  disabled={markingPaidId === inv._id}
+                                  onClick={() => handleMarkAsPaid(inv)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors disabled:opacity-50 whitespace-nowrap"
+                                >
+                                  <CheckCircle2 className="w-3 h-3" />
+                                  <span>
+                                    {markingPaidId === inv._id ? "Updating..." : "Mark Paid"}
+                                  </span>
+                                </button>
+                              )}
+
                             <Link
                               href={`/invoices/${inv._id}`}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition-colors"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition-colors whitespace-nowrap"
                             >
                               <span>Inspect</span>
                               <ChevronRight className="w-3.5 h-3.5" />

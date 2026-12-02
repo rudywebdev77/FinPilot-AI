@@ -20,9 +20,9 @@ export async function POST(
       department: "VP of Finance",
     };
 
-    const { action, comments } = await req.json(); // "approved" | "rejected" | "requested_review" | "voided"
+    const { action, comments } = await req.json(); // "approved" | "rejected" | "requested_review" | "voided" | "paid"
 
-    if (!["approved", "rejected", "requested_review", "voided"].includes(action)) {
+    if (!["approved", "rejected", "requested_review", "voided", "paid"].includes(action)) {
       return NextResponse.json({ error: "Invalid approval action." }, { status: 400 });
     }
 
@@ -43,7 +43,20 @@ export async function POST(
       invoice.poMatchResult?.status === "over_po" ||
       (invoice.poMatchResult?.difference && invoice.poMatchResult.difference > 0);
 
-    if (action === "voided") {
+    if (action === "paid") {
+      if (!["finance", "admin", "senior_approver"].includes(authUser.role)) {
+        return NextResponse.json(
+          { error: "Only Finance Managers or Administrators can mark an invoice as paid." },
+          { status: 403 }
+        );
+      }
+      if (invoice.status !== "approved") {
+        return NextResponse.json(
+          { error: "Only approved invoices can be marked as paid." },
+          { status: 400 }
+        );
+      }
+    } else if (action === "voided") {
       if (!["finance", "admin", "senior_approver"].includes(authUser.role)) {
         return NextResponse.json(
           { error: "Only Finance Managers or Administrators can void/reverse an approved invoice." },
@@ -78,7 +91,9 @@ export async function POST(
     }
 
     const newStatus =
-      action === "approved"
+      action === "paid"
+        ? "paid"
+        : action === "approved"
         ? "approved"
         : action === "rejected" || action === "voided"
         ? "rejected"
@@ -120,7 +135,9 @@ export async function POST(
       userName: authUser.name,
       userRole: authUser.role,
       action:
-        action === "approved"
+        action === "paid"
+          ? "INVOICE_PAID"
+          : action === "approved"
           ? "APPROVAL_APPROVED"
           : action === "voided"
           ? "INVOICE_VOIDED"

@@ -61,7 +61,7 @@ const ApprovalHistorySchema = new Schema<IApprovalHistory>(
     approverName: { type: String, required: true },
     action: {
       type: String,
-      enum: ["approved", "rejected", "requested_review", "voided"],
+      enum: ["approved", "rejected", "requested_review", "voided", "paid"],
       required: true,
     },
     comments: { type: String },
