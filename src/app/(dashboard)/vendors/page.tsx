@@ -115,6 +115,7 @@ export default function VendorsPage() {
 
   // Delete & Deactivate Confirmation Modal states
   const [vendorToDelete, setVendorToDelete] = useState<IVendor | null>(null);
+  const [deleteReason, setDeleteReason] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [vendorToDeactivate, setVendorToDeactivate] = useState<IVendor | null>(null);
   const [deactivating, setDeactivating] = useState(false);
@@ -389,6 +390,8 @@ export default function VendorsPage() {
     try {
       const res = await fetch(`/api/vendors/${vendorToDelete._id}`, {
         method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: deleteReason.trim() }),
       });
       const data = await res.json();
       if (res.ok) {
@@ -397,6 +400,7 @@ export default function VendorsPage() {
           `${vendorToDelete.name} has been removed from directory.`
         );
         setVendorToDelete(null);
+        setDeleteReason("");
         invalidateClientCache("/api/vendors");
         invalidateClientCache("/api/history");
         fetchVendors();
@@ -1404,10 +1408,26 @@ export default function VendorsPage() {
               </div>
             </div>
 
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                Reason for deletion (optional)
+              </label>
+              <input
+                type="text"
+                value={deleteReason}
+                onChange={(e) => setDeleteReason(e.target.value)}
+                placeholder="e.g. Duplicate test vendor or inactive supplier"
+                className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/15"
+              />
+            </div>
+
             <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
               <button
                 type="button"
-                onClick={() => setVendorToDelete(null)}
+                onClick={() => {
+                  setVendorToDelete(null);
+                  setDeleteReason("");
+                }}
                 className="px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-lg transition-colors border border-slate-200"
               >
                 Cancel

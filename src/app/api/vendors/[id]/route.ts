@@ -65,7 +65,13 @@ export async function PUT(
 ) {
   try {
     const authUser = getAuthUser(req);
-    if (authUser && !["admin", "finance"].includes(authUser.role)) {
+    if (!authUser) {
+      return NextResponse.json(
+        { error: "Authentication required to edit vendors." },
+        { status: 401 }
+      );
+    }
+    if (!["admin", "finance"].includes(authUser.role)) {
       return NextResponse.json(
         { error: "Only Admin or Finance users can edit vendors." },
         { status: 403 }
@@ -229,7 +235,13 @@ export async function DELETE(
 ) {
   try {
     const authUser = getAuthUser(req);
-    if (authUser && !["admin", "finance"].includes(authUser.role)) {
+    if (!authUser) {
+      return NextResponse.json(
+        { error: "Authentication required to delete vendors." },
+        { status: 401 }
+      );
+    }
+    if (!["admin", "finance"].includes(authUser.role)) {
       return NextResponse.json(
         { error: "Only Admin or Finance users can delete vendors." },
         { status: 403 }
@@ -237,9 +249,19 @@ export async function DELETE(
     }
     const { id } = await params;
 
+    let reason = "";
+    try {
+      const body = await req.json();
+      if (typeof body?.reason === "string") {
+        reason = body.reason.trim();
+      }
+    } catch {}
+
     let deleted = false;
     let vendorName = "";
     let vendorCode = "";
+    let taxId = "";
+    let status = "";
 
     const conn = await connectToDatabase();
     if (conn) {
@@ -259,6 +281,8 @@ export async function DELETE(
           }
           vendorName = found.name;
           vendorCode = found.vendorCode;
+          taxId = found.taxId;
+          status = found.status;
           await Vendor.findByIdAndDelete(id);
           deleted = true;
         }
@@ -288,6 +312,8 @@ export async function DELETE(
         }
         vendorName = mockV.name;
         vendorCode = mockV.vendorCode;
+        taxId = mockV.taxId;
+        status = mockV.status;
         deleted = mockStore.deleteVendor(id);
       }
     }
@@ -296,14 +322,23 @@ export async function DELETE(
       return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
     }
 
+    const summary = `Vendor ${vendorName} (${vendorCode}, Tax ID: ${taxId || "N/A"}, Status: ${status || "active"}) deleted by ${authUser.name}${reason ? ` — Reason: ${reason}` : ""}`;
+
     await logAudit({
-      userId: authUser?.userId || "user_sys",
-      userName: authUser?.name || "User",
-      userRole: authUser?.role || "admin",
+      userId: authUser.userId,
+      userName: authUser.name,
+      userRole: authUser.role,
       action: "VENDOR_DELETE",
       entityType: "Vendor",
       entityId: id,
-      details: { vendorName, vendorCode },
+      details: {
+        vendorName,
+        vendorCode,
+        taxId,
+        status,
+        ...(reason ? { reason } : {}),
+        summary,
+      },
     });
 
     return NextResponse.json({ success: true, message: `Vendor ${vendorName} deleted successfully` });

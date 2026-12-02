@@ -96,7 +96,13 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const authUser = getAuthUser(req);
-    if (authUser && !["admin", "finance"].includes(authUser.role)) {
+    if (!authUser) {
+      return NextResponse.json(
+        { error: "Authentication required to add vendors." },
+        { status: 401 }
+      );
+    }
+    if (!["admin", "finance"].includes(authUser.role)) {
       return NextResponse.json(
         { error: "Only Admin or Finance users can add vendors." },
         { status: 403 }

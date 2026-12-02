@@ -16,9 +16,14 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const entityType = searchParams.get("entityType");
     const search = searchParams.get("search")?.trim();
+    const fromParam = searchParams.get("from");
+    const toParam = searchParams.get("to");
 
-    const role = authUser?.role || "accountant";
-    const userId = authUser?.userId;
+    const fromDate = fromParam ? new Date(`${fromParam}T00:00:00.000Z`) : null;
+    const toDate = toParam ? new Date(`${toParam}T23:59:59.999Z`) : null;
+
+    const role = authUser.role;
+    const userId = authUser.userId;
 
     const conn = await connectToDatabase();
     if (conn) {
@@ -30,12 +35,19 @@ export async function GET(req: NextRequest) {
           andConditions.push({ entityType });
         }
 
+        if (fromDate && !isNaN(fromDate.getTime())) {
+          andConditions.push({ createdAt: { $gte: fromDate } });
+        }
+        if (toDate && !isNaN(toDate.getTime())) {
+          andConditions.push({ createdAt: { $lte: toDate } });
+        }
+
         // Role-based scoping
         if (role === "accountant") {
           andConditions.push({
             $or: [
               ...(userId ? [{ userId }] : []),
-              ...(authUser?.name ? [{ userName: authUser.name }] : []),
+              ...(authUser.name ? [{ userName: authUser.name }] : []),
             ],
           });
         } else if (role === "finance") {
@@ -54,6 +66,10 @@ export async function GET(req: NextRequest) {
               { action: { $regex: search, $options: "i" } },
               { entityType: { $regex: search, $options: "i" } },
               { entityId: { $regex: search, $options: "i" } },
+              { "details.invoiceNumber": { $regex: search, $options: "i" } },
+              { "details.vendorName": { $regex: search, $options: "i" } },
+              { "details.vendorCode": { $regex: search, $options: "i" } },
+              { "details.summary": { $regex: search, $options: "i" } },
             ],
           });
         }
@@ -64,19 +80,19 @@ export async function GET(req: NextRequest) {
           query.$and = andConditions;
         }
 
-        const logs = await AuditLog.find(query).sort({ createdAt: -1 }).limit(100);
+        const logs = await AuditLog.find(query).sort({ createdAt: -1 }).limit(200);
         return NextResponse.json({ success: true, logs });
       } catch {}
     }
 
-    let logs = mockStore.getAuditLogs(200);
+    let logs = mockStore.getAuditLogs(300);
 
     // Role-based scoping on mockStore
     if (role === "accountant") {
       logs = logs.filter(
         (l) =>
           (userId && l.userId === userId) ||
-          (authUser?.name && l.userName === authUser.name)
+          (authUser.name && l.userName === authUser.name)
       );
     } else if (role === "finance") {
       logs = logs.filter(
@@ -88,6 +104,13 @@ export async function GET(req: NextRequest) {
 
     if (entityType && entityType !== "all") {
       logs = logs.filter((l) => l.entityType === entityType);
+    }
+
+    if (fromDate && !isNaN(fromDate.getTime())) {
+      logs = logs.filter((l) => new Date(l.createdAt) >= fromDate);
+    }
+    if (toDate && !isNaN(toDate.getTime())) {
+      logs = logs.filter((l) => new Date(l.createdAt) <= toDate);
     }
 
     if (search) {
@@ -102,7 +125,7 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    return NextResponse.json({ success: true, logs: logs.slice(0, 100) });
+    return NextResponse.json({ success: true, logs: logs.slice(0, 200) });
   } catch (err: any) {
     return NextResponse.json(
       { error: err.message || "Failed to load history." },
