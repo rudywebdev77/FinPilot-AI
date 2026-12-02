@@ -444,20 +444,10 @@ export default function InvoiceDetailPage() {
           </div>
         </div>
 
-        {/* Feedback Alert */}
-        {feedback && (
-          <div
-            className={`p-4 rounded-xl border text-xs font-medium flex items-center gap-2 ${
-              feedback.type === "success"
-                ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                : "bg-rose-50 border-rose-200 text-rose-800"
-            }`}
-          >
-            {feedback.type === "success" ? (
-              <CheckCircle2 className="w-4 h-4" />
-            ) : (
-              <AlertTriangle className="w-4 h-4" />
-            )}
+        {/* Error Alert (success shown via Toast + Approval Decision card) */}
+        {feedback && feedback.type === "error" && (
+          <div className="p-4 rounded-xl border text-xs font-medium flex items-center gap-2 bg-rose-50 border-rose-200 text-rose-800">
+            <AlertTriangle className="w-4 h-4" />
             <span>{feedback.message}</span>
           </div>
         )}
@@ -560,6 +550,11 @@ export default function InvoiceDetailPage() {
                       ? `${lastApproval.approverName} (${getRoleDisplayName(lastApproval.approverRole)})`
                       : getRoleDisplayName(invoice.requiredApprovalRole || "finance")}
                   </span>
+                  {lastApproval?.timestamp && (
+                    <span className="block text-[11px] text-slate-600 font-medium mt-1">
+                      {formatDateTime(lastApproval.timestamp)}
+                    </span>
+                  )}
                 </>
               ) : invoice.status === "rejected" ? (
                 <>

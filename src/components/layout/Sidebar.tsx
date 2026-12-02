@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useSidebar } from "@/components/layout/SidebarContext";
+import { getRoleDisplayName } from "@/lib/utils";
 import { UserRole } from "@/types";
 
 interface NavItem {
@@ -127,8 +128,8 @@ export function Sidebar() {
             <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
               Workspace
             </p>
-            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 capitalize">
-              {role.replace("_", " ")}
+            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+              {getRoleDisplayName(role)}
             </span>
           </div>
 

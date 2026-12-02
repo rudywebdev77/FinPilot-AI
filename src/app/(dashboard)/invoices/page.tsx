@@ -16,7 +16,13 @@ import {
   ShieldAlert,
   Trash2,
 } from "lucide-react";
-import { formatCurrency, formatDate, getStatusBadgeClasses, getRoleBadgeColor } from "@/lib/utils";
+import {
+  formatCurrency,
+  formatDate,
+  getStatusBadgeClasses,
+  getRoleBadgeColor,
+  getRoleDisplayName,
+} from "@/lib/utils";
 import { IInvoice } from "@/types";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useToast } from "@/components/ui/Toast";
@@ -256,11 +262,11 @@ export default function InvoicesPage() {
 
                         <td className="py-3 px-4">
                           <span
-                            className={`text-[10px] font-semibold px-2 py-0.5 rounded border capitalize ${getRoleBadgeColor(
+                            className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${getRoleBadgeColor(
                               inv.requiredApprovalRole || "manager"
                             )}`}
                           >
-                            {(inv.requiredApprovalRole || "manager").replace("_", " ")}
+                            {getRoleDisplayName(inv.requiredApprovalRole || "manager")}
                           </span>
                         </td>
 
