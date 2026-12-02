@@ -8,6 +8,16 @@ export interface IUser {
   role: UserRole;
   department: string;
   avatar?: string;
+  twoFactorEnabled?: boolean;
+  twoFactorDevice?: string;
+  notificationPreferences?: {
+    invoiceAlerts: boolean;
+    approvalAlerts: boolean;
+    overdueReminders: boolean;
+    securityAlerts: boolean;
+  };
+  language?: string;
+  timezone?: string;
   createdAt: string;
   updatedAt: string;
 }

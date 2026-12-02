@@ -8,6 +8,16 @@ export interface IUserDocument extends Document {
   role: UserRole;
   department: string;
   avatar?: string;
+  twoFactorEnabled?: boolean;
+  twoFactorDevice?: string;
+  notificationPreferences?: {
+    invoiceAlerts: boolean;
+    approvalAlerts: boolean;
+    overdueReminders: boolean;
+    securityAlerts: boolean;
+  };
+  language?: string;
+  timezone?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -25,6 +35,16 @@ const UserSchema = new Schema<IUserDocument>(
     },
     department: { type: String, default: "Accounting" },
     avatar: { type: String },
+    twoFactorEnabled: { type: Boolean, default: false },
+    twoFactorDevice: { type: String, default: "Authenticator App (Primary)" },
+    notificationPreferences: {
+      invoiceAlerts: { type: Boolean, default: true },
+      approvalAlerts: { type: Boolean, default: true },
+      overdueReminders: { type: Boolean, default: true },
+      securityAlerts: { type: Boolean, default: true },
+    },
+    language: { type: String, default: "en-US" },
+    timezone: { type: String, default: "Asia/Karachi" },
   },
   { timestamps: true }
 );
