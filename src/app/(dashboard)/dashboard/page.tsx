@@ -193,23 +193,19 @@ export default function DashboardPage() {
           {/* Card 3: PO Discrepancies (All roles) */}
           <Link
             href="/invoices?filter=discrepancy"
-            className={`rounded-2xl border p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-slate-300 transition-all duration-200 flex flex-col justify-between cursor-pointer group ${
-              discrepancyInvoices.length > 0
-                ? "bg-amber-50/50 border-amber-300"
-                : "bg-white border-slate-200"
-            }`}
+            className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-slate-300 transition-all duration-200 flex flex-col justify-between cursor-pointer group"
           >
             <div className="flex items-center justify-between text-slate-600 mb-2">
               <span className="text-xs font-semibold whitespace-nowrap">PO Discrepancies</span>
-              <div className="p-1.5 rounded-lg bg-amber-100 text-amber-700 group-hover:bg-amber-200/80">
+              <div className="p-1.5 rounded-lg bg-amber-50 text-amber-700 group-hover:bg-amber-100">
                 <AlertTriangle className="w-4 h-4" />
               </div>
             </div>
             <div>
-              <p className="text-2xl font-bold text-amber-950 tracking-tight">
+              <p className="text-2xl font-bold text-slate-900 tracking-tight">
                 {discrepancyInvoices.length}
               </p>
-              <p className="text-[11px] text-amber-900 font-medium mt-1">
+              <p className="text-[11px] text-amber-800 font-medium mt-1">
                 +$500 overage flagged
               </p>
             </div>
