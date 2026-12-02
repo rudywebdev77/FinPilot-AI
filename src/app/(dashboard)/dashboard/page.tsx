@@ -19,7 +19,13 @@ import {
   BarChart3,
   Users,
 } from "lucide-react";
-import { formatCurrency, formatDate, getStatusBadgeClasses, getRoleBadgeColor } from "@/lib/utils";
+import {
+  formatCurrency,
+  formatDate,
+  getStatusBadgeClasses,
+  getRoleBadgeColor,
+  isInvoiceOverdue,
+} from "@/lib/utils";
 import { IInvoice, IAuditLog } from "@/types";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { fetchWithClientCache } from "@/lib/clientCache";
@@ -72,10 +78,7 @@ export default function DashboardPage() {
     .reduce((sum, i) => sum + (Number(i.totalAmount) || 0), 0);
 
   const pendingApprovals = invoices.filter((i) => i.status === "pending_approval");
-  const overdueInvoices = invoices.filter((i) => {
-    const d = new Date(i.dueDate);
-    return !isNaN(d.getTime()) && d < now && i.status !== "paid";
-  });
+  const overdueInvoices = invoices.filter((i) => isInvoiceOverdue(i));
 
   const discrepancyInvoices = invoices.filter(
     (i) =>

@@ -32,6 +32,8 @@ import {
   getStatusBadgeClasses,
   getRoleBadgeColor,
   getRoleDisplayName,
+  isInvoiceOverdue,
+  getDaysOverdue,
 } from "@/lib/utils";
 import { IInvoice } from "@/types";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -299,15 +301,8 @@ export default function InvoiceDetailPage() {
   const isOverPO = invoice.poMatchResult?.status === "over_po";
   const hasDiscrepancy =
     isOverPO || (invoice.poMatchResult?.difference && invoice.poMatchResult.difference > 0);
-  const isOverdue = Boolean(
-    invoice.dueDate &&
-      !isNaN(new Date(invoice.dueDate).getTime()) &&
-      new Date(invoice.dueDate) < new Date() &&
-      invoice.status !== "paid"
-  );
-  const overdueDays = isOverdue
-    ? Math.max(1, Math.floor((Date.now() - new Date(invoice.dueDate).getTime()) / 86400000))
-    : 0;
+  const isOverdue = isInvoiceOverdue(invoice);
+  const overdueDays = getDaysOverdue(invoice);
 
   const canEdit = invoice.status !== "approved" && invoice.status !== "paid";
   const canDelete = role === "admin" && (invoice.status === "draft" || invoice.status === "rejected");

@@ -91,3 +91,16 @@ export function getStatusBadgeClasses(status: string): { bg: string; text: strin
       return { bg: "bg-slate-50", text: "text-slate-700", border: "border-slate-200" };
   }
 }
+
+export function isInvoiceOverdue(invoice: { dueDate?: string | Date; status?: string }): boolean {
+  if (!invoice?.dueDate) return false;
+  if (invoice.status === "paid" || invoice.status === "rejected") return false;
+  const d = new Date(invoice.dueDate);
+  return !isNaN(d.getTime()) && d < new Date();
+}
+
+export function getDaysOverdue(invoice: { dueDate?: string | Date; status?: string }): number {
+  if (!isInvoiceOverdue(invoice) || !invoice.dueDate) return 0;
+  const d = new Date(invoice.dueDate);
+  return Math.max(1, Math.floor((Date.now() - d.getTime()) / 86400000));
+}

@@ -22,6 +22,7 @@ import {
   getStatusBadgeClasses,
   getRoleBadgeColor,
   getRoleDisplayName,
+  isInvoiceOverdue,
 } from "@/lib/utils";
 import { IInvoice } from "@/types";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -61,11 +62,7 @@ export default function InvoicesPage() {
       if (data?.success) {
         let list = data.invoices;
         if (statusFilter === "overdue") {
-          const now = new Date();
-          list = list.filter((i) => {
-            const d = new Date(i.dueDate);
-            return !isNaN(d.getTime()) && d < now && i.status !== "paid";
-          });
+          list = list.filter((i) => isInvoiceOverdue(i));
         } else if (statusFilter === "discrepancy") {
           list = list.filter(
             (i) =>
@@ -234,12 +231,7 @@ export default function InvoicesPage() {
                   invoices.map((inv) => {
                     const badge = getStatusBadgeClasses(inv.status);
                     const isOverPO = inv.poMatchResult?.status === "over_po";
-                    const isOverdue = Boolean(
-                      inv.dueDate &&
-                        !isNaN(new Date(inv.dueDate).getTime()) &&
-                        new Date(inv.dueDate) < new Date() &&
-                        inv.status !== "paid"
-                    );
+                    const isOverdue = isInvoiceOverdue(inv);
                     const lastApproval = [...(inv.approvalHistory || [])]
                       .reverse()
                       .find((h) => h.action === "approved");
