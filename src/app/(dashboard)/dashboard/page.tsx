@@ -109,8 +109,6 @@ export default function DashboardPage() {
     );
   });
 
-  const systemAlertsCount = discrepancyInvoices.length + overdueInvoices.length;
-
   const recentInvoices = invoices.slice(0, 5);
 
   const chartData = computeSpendingTrend(invoices, timeframe);
@@ -144,26 +142,26 @@ export default function DashboardPage() {
       <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
         {/* Key Metrics KPI Cards */}
         <div
-          className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 ${
-            role === "admin" ? "xl:grid-cols-6" : "xl:grid-cols-5"
+          className={`grid grid-cols-2 md:grid-cols-3 ${
+            role === "admin" ? "" : "xl:grid-cols-5"
           } gap-4 sm:gap-5`}
         >
           {/* Card 1: Total Payables (All roles) */}
           <Link
             href="/invoices"
-            className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-slate-300 transition-all duration-200 flex flex-col justify-between cursor-pointer group"
+            className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-slate-300 transition-all duration-200 flex flex-col justify-between cursor-pointer group"
           >
-            <div className="flex items-center justify-between text-slate-600 mb-2">
-              <span className="text-xs font-semibold whitespace-nowrap">Total Payables</span>
-              <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 group-hover:bg-emerald-100">
+            <div className="flex items-center justify-between gap-2 text-slate-600 mb-2">
+              <span className="text-xs font-semibold truncate min-w-0">Total Payables</span>
+              <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 group-hover:bg-emerald-100 flex-shrink-0">
                 <DollarSign className="w-4 h-4" />
               </div>
             </div>
             <div>
-              <p className="text-2xl font-bold text-slate-900 tracking-tight">
+              <p className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
                 {formatCurrency(totalPayable)}
               </p>
-              <p className="text-[11px] text-slate-600 font-medium mt-1">
+              <p className="text-[11px] text-slate-600 font-medium mt-1 min-h-[1rem] leading-4 truncate">
                 Across active payables
               </p>
             </div>
@@ -173,19 +171,21 @@ export default function DashboardPage() {
           {(role === "finance" || role === "admin") && (
             <Link
               href="/approvals"
-              className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-slate-300 transition-all duration-200 flex flex-col justify-between cursor-pointer group"
+              className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-slate-300 transition-all duration-200 flex flex-col justify-between cursor-pointer group"
             >
-              <div className="flex items-center justify-between text-slate-600 mb-2">
-                <span className="text-xs font-semibold whitespace-nowrap">Pending Approvals</span>
-                <div className="p-1.5 rounded-lg bg-amber-50 text-amber-600 group-hover:bg-amber-100">
+              <div className="flex items-center justify-between gap-2 text-slate-600 mb-2">
+                <span className="text-xs font-semibold truncate min-w-0">Pending Approvals</span>
+                <div className="p-1.5 rounded-lg bg-amber-50 text-amber-600 group-hover:bg-amber-100 flex-shrink-0">
                   <Clock className="w-4 h-4" />
                 </div>
               </div>
               <div>
-                <p className="text-2xl font-bold text-slate-900 tracking-tight">
+                <p className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
                   {pendingApprovals.length}
                 </p>
-                <p className="text-[11px] text-slate-600 font-medium mt-1">In approval routing</p>
+                <p className="text-[11px] text-slate-600 font-medium mt-1 min-h-[1rem] leading-4 truncate">
+                  In approval routing
+                </p>
               </div>
             </Link>
           )}
@@ -193,20 +193,20 @@ export default function DashboardPage() {
           {/* Card 3: PO Discrepancies (All roles) */}
           <Link
             href="/invoices?filter=discrepancy"
-            className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-slate-300 transition-all duration-200 flex flex-col justify-between cursor-pointer group"
+            className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-slate-300 transition-all duration-200 flex flex-col justify-between cursor-pointer group"
           >
-            <div className="flex items-center justify-between text-slate-600 mb-2">
-              <span className="text-xs font-semibold whitespace-nowrap">PO Discrepancies</span>
-              <div className="p-1.5 rounded-lg bg-amber-50 text-amber-700 group-hover:bg-amber-100">
+            <div className="flex items-center justify-between gap-2 text-slate-600 mb-2">
+              <span className="text-xs font-semibold truncate min-w-0">PO Discrepancies</span>
+              <div className="p-1.5 rounded-lg bg-amber-50 text-amber-700 group-hover:bg-amber-100 flex-shrink-0">
                 <AlertTriangle className="w-4 h-4" />
               </div>
             </div>
             <div>
-              <p className="text-2xl font-bold text-slate-900 tracking-tight">
+              <p className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
                 {discrepancyInvoices.length}
               </p>
-              <p className="text-[11px] text-amber-800 font-medium mt-1">
-                +$500 overage flagged
+              <p className="text-[11px] text-amber-800 font-medium mt-1 min-h-[1rem] leading-4 truncate">
+                +$500 over
               </p>
             </div>
           </Link>
@@ -214,19 +214,21 @@ export default function DashboardPage() {
           {/* Card 4: Overdue Invoices (All roles) */}
           <Link
             href="/invoices?filter=overdue"
-            className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-slate-300 transition-all duration-200 flex flex-col justify-between cursor-pointer group"
+            className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-slate-300 transition-all duration-200 flex flex-col justify-between cursor-pointer group"
           >
-            <div className="flex items-center justify-between text-slate-600 mb-2">
-              <span className="text-xs font-semibold whitespace-nowrap">Overdue Invoices</span>
-              <div className="p-1.5 rounded-lg bg-rose-50 text-rose-600 group-hover:bg-rose-100">
+            <div className="flex items-center justify-between gap-2 text-slate-600 mb-2">
+              <span className="text-xs font-semibold truncate min-w-0">Overdue Invoices</span>
+              <div className="p-1.5 rounded-lg bg-rose-50 text-rose-600 group-hover:bg-rose-100 flex-shrink-0">
                 <Clock className="w-4 h-4" />
               </div>
             </div>
             <div>
-              <p className="text-2xl font-bold text-slate-900 tracking-tight">
+              <p className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
                 {overdueInvoices.length}
               </p>
-              <p className="text-[11px] text-rose-700 font-medium mt-1">Past payment terms</p>
+              <p className="text-[11px] text-rose-700 font-medium mt-1 min-h-[1rem] leading-4 truncate">
+                Past payment terms
+              </p>
             </div>
           </Link>
 
@@ -234,19 +236,21 @@ export default function DashboardPage() {
           {(role === "accountant" || role === "admin") && (
             <Link
               href="/invoices?filter=duplicates"
-              className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-slate-300 transition-all duration-200 flex flex-col justify-between cursor-pointer group"
+              className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-slate-300 transition-all duration-200 flex flex-col justify-between cursor-pointer group"
             >
-              <div className="flex items-center justify-between text-slate-600 mb-2">
-                <span className="text-xs font-semibold whitespace-nowrap">Duplicates</span>
-                <div className="p-1.5 rounded-lg bg-blue-50 text-blue-600 group-hover:bg-blue-100">
+              <div className="flex items-center justify-between gap-2 text-slate-600 mb-2">
+                <span className="text-xs font-semibold truncate min-w-0">Duplicates</span>
+                <div className="p-1.5 rounded-lg bg-blue-50 text-blue-600 group-hover:bg-blue-100 flex-shrink-0">
                   <Copy className="w-4 h-4" />
                 </div>
               </div>
               <div>
-                <p className="text-2xl font-bold text-slate-900 tracking-tight">
+                <p className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
                   {duplicateInvoices.length}
                 </p>
-                <p className="text-[11px] text-slate-600 font-medium mt-1">Blocked automatically</p>
+                <p className="text-[11px] text-slate-600 font-medium mt-1 min-h-[1rem] leading-4 truncate">
+                  Blocked automatically
+                </p>
               </div>
             </Link>
           )}
@@ -255,19 +259,19 @@ export default function DashboardPage() {
           {role === "accountant" && (
             <Link
               href="/invoices/upload"
-              className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-slate-300 transition-all duration-200 flex flex-col justify-between cursor-pointer group"
+              className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-slate-300 transition-all duration-200 flex flex-col justify-between cursor-pointer group"
             >
-              <div className="flex items-center justify-between text-slate-600 mb-2">
-                <span className="text-xs font-semibold whitespace-nowrap">My Uploads Today</span>
-                <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 group-hover:bg-emerald-100">
+              <div className="flex items-center justify-between gap-2 text-slate-600 mb-2">
+                <span className="text-xs font-semibold truncate min-w-0">My Uploads Today</span>
+                <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 group-hover:bg-emerald-100 flex-shrink-0">
                   <UploadCloud className="w-4 h-4" />
                 </div>
               </div>
               <div>
-                <p className="text-2xl font-bold text-slate-900 tracking-tight">
+                <p className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
                   {myUploadsToday.length}
                 </p>
-                <p className="text-[11px] text-emerald-700 font-medium mt-1">
+                <p className="text-[11px] text-emerald-700 font-medium mt-1 min-h-[1rem] leading-4 truncate">
                   Uploaded today
                 </p>
               </div>
@@ -278,49 +282,43 @@ export default function DashboardPage() {
           {role === "finance" && (
             <Link
               href="/reports"
-              className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-slate-300 transition-all duration-200 flex flex-col justify-between cursor-pointer group"
+              className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-slate-300 transition-all duration-200 flex flex-col justify-between cursor-pointer group"
             >
-              <div className="flex items-center justify-between text-slate-600 mb-2">
-                <span className="text-xs font-semibold whitespace-nowrap">Approved This Month</span>
-                <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 group-hover:bg-emerald-100">
+              <div className="flex items-center justify-between gap-2 text-slate-600 mb-2">
+                <span className="text-xs font-semibold truncate min-w-0">Approved This Month</span>
+                <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 group-hover:bg-emerald-100 flex-shrink-0">
                   <CheckCircle2 className="w-4 h-4" />
                 </div>
               </div>
               <div>
-                <p className="text-2xl font-bold text-slate-900 tracking-tight">
+                <p className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
                   {approvedThisMonth.length}
                 </p>
-                <p className="text-[11px] text-emerald-700 font-medium mt-1">
+                <p className="text-[11px] text-emerald-700 font-medium mt-1 min-h-[1rem] leading-4 truncate">
                   Processed this month
                 </p>
               </div>
             </Link>
           )}
 
-          {/* Role-Specific Card: Admin -> Active Users / System Alerts */}
+          {/* Role-Specific Card: Admin -> Active Users */}
           {role === "admin" && (
             <Link
               href="/users"
-              className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-slate-300 transition-all duration-200 flex flex-col justify-between cursor-pointer group"
+              className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-slate-300 transition-all duration-200 flex flex-col justify-between cursor-pointer group"
             >
-              <div className="flex items-center justify-between text-slate-600 mb-2">
-                <span className="text-xs font-semibold whitespace-nowrap">Active Users</span>
-                <div className="p-1.5 rounded-lg bg-purple-50 text-purple-600 group-hover:bg-purple-100">
+              <div className="flex items-center justify-between gap-2 text-slate-600 mb-2">
+                <span className="text-xs font-semibold truncate min-w-0">Active Users</span>
+                <div className="p-1.5 rounded-lg bg-purple-50 text-purple-600 group-hover:bg-purple-100 flex-shrink-0">
                   <Users className="w-4 h-4" />
                 </div>
               </div>
               <div>
-                <p className="text-2xl font-bold text-slate-900 tracking-tight">
+                <p className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
                   {activeUsersCount}
                 </p>
-                <p
-                  className={`text-[11px] font-medium mt-1 ${
-                    systemAlertsCount > 0 ? "text-amber-800" : "text-emerald-700"
-                  }`}
-                >
-                  {systemAlertsCount > 0
-                    ? `${systemAlertsCount} system alert${systemAlertsCount === 1 ? "" : "s"}`
-                    : "All systems normal"}
+                <p className="text-[11px] text-slate-600 font-medium mt-1 min-h-[1rem] leading-4 truncate">
+                  Team accounts active
                 </p>
               </div>
             </Link>
