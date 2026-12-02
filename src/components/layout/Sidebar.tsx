@@ -16,6 +16,7 @@ import {
   LogOut,
   Sparkles,
   Users,
+  History,
   X,
 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -41,6 +42,7 @@ const NAV_ITEMS: NavItem[] = [
   { name: "Vendors", href: "/vendors", icon: Building2, roles: ["accountant", "finance", "admin"] },
   { name: "Reports", href: "/reports", icon: BarChart3, roles: ["finance", "admin"] },
   { name: "AI Assistant", href: "/assistant", icon: Bot, ai: true, roles: ["accountant", "finance", "admin"] },
+  { name: "History", href: "/history", icon: History, roles: ["accountant", "finance", "admin"] },
   { name: "Users", href: "/users", icon: Users, roles: ["admin"] },
   { name: "Settings", href: "/settings", icon: Settings, roles: ["admin"] },
 ];
