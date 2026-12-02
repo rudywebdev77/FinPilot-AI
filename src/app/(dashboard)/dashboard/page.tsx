@@ -118,15 +118,15 @@ export default function DashboardPage() {
   const timeframeMeta: Record<SpendingTimeframe, { title: string; subtitle: string }> = {
     daily: {
       title: "Daily Spending Trend",
-      subtitle: "Summary of your daily payment volume (last 15 days).",
+      subtitle: "Summary of your daily payment volume.",
     },
     weekly: {
       title: "Weekly Spending Trend",
-      subtitle: "Summary of your weekly payment volume (last 8 weeks).",
+      subtitle: "Summary of your weekly payment volume.",
     },
     monthly: {
       title: "Monthly Spending Trend",
-      subtitle: "Summary of your monthly payment volume (last 6 months).",
+      subtitle: "Summary of your monthly payment volume.",
     },
     yearly: {
       title: "Yearly Spending Trend",

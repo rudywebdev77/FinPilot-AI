@@ -57,18 +57,46 @@ export function computeSpendingTrend(
       ? new Date(Math.max(...validEntries.map((e) => e.date.getTime())))
       : new Date();
 
+  const earliestDate =
+    validEntries.length > 0
+      ? new Date(Math.min(...validEntries.map((e) => e.date.getTime())))
+      : anchorDate;
+
   const anchorYear = anchorDate.getUTCFullYear();
   const anchorMonth = anchorDate.getUTCMonth();
   const anchorDay = anchorDate.getUTCDate();
+  const spansMultipleYears = earliestDate.getUTCFullYear() !== anchorYear;
 
   if (timeframe === "daily") {
-    const totals = new Map<string, { spend: number; invoices: number }>();
+    const totals = new Map<string, { spend: number; invoices: number; date: Date }>();
     for (const { date, amount } of validEntries) {
       const key = toUtcDayKey(date);
-      const curr = totals.get(key) || { spend: 0, invoices: 0 };
+      const curr = totals.get(key) || {
+        spend: 0,
+        invoices: 0,
+        date: new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())),
+      };
       curr.spend += amount;
       curr.invoices += 1;
       totals.set(key, curr);
+    }
+
+    const daySpan = Math.round((anchorDate.getTime() - earliestDate.getTime()) / 86400000);
+    if (daySpan > 14 && totals.size > 0) {
+      return [...totals.entries()]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .slice(-15)
+        .map(([key, bucket]) => ({
+          key,
+          label: bucket.date.toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: spansMultipleYears ? "2-digit" : undefined,
+            timeZone: "UTC",
+          }),
+          spend: Number(bucket.spend.toFixed(2)),
+          invoices: bucket.invoices,
+        }));
     }
 
     const points: SpendingTrendPoint[] = [];
@@ -87,13 +115,32 @@ export function computeSpendingTrend(
   }
 
   if (timeframe === "weekly") {
-    const totals = new Map<string, { spend: number; invoices: number }>();
+    const totals = new Map<string, { spend: number; invoices: number; date: Date }>();
     for (const { date, amount } of validEntries) {
-      const key = toUtcDayKey(getUtcWeekStart(date));
-      const curr = totals.get(key) || { spend: 0, invoices: 0 };
+      const ws = getUtcWeekStart(date);
+      const key = toUtcDayKey(ws);
+      const curr = totals.get(key) || { spend: 0, invoices: 0, date: ws };
       curr.spend += amount;
       curr.invoices += 1;
       totals.set(key, curr);
+    }
+
+    const weekSpan = Math.round((anchorDate.getTime() - earliestDate.getTime()) / (7 * 86400000));
+    if (weekSpan > 7 && totals.size > 0) {
+      return [...totals.entries()]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .slice(-12)
+        .map(([key, bucket]) => ({
+          key,
+          label: bucket.date.toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: spansMultipleYears ? "2-digit" : undefined,
+            timeZone: "UTC",
+          }),
+          spend: Number(bucket.spend.toFixed(2)),
+          invoices: bucket.invoices,
+        }));
     }
 
     const anchorWeekStart = getUtcWeekStart(anchorDate);
@@ -130,7 +177,7 @@ export function computeSpendingTrend(
       totals.set(y, curr);
     }
 
-    const startYear = Math.min(earliestYear, anchorYear - 4);
+    const startYear = Math.min(earliestYear, anchorYear - 2);
     const points: SpendingTrendPoint[] = [];
     for (let y = startYear; y <= anchorYear; y++) {
       const bucket = totals.get(y) || { spend: 0, invoices: 0 };
@@ -144,18 +191,42 @@ export function computeSpendingTrend(
     return points;
   }
 
-  // Monthly (last 6 months ending at latest invoice month)
-  const totals = new Map<string, { spend: number; invoices: number }>();
+  // Monthly
+  const totals = new Map<string, { spend: number; invoices: number; date: Date }>();
   for (const { date, amount } of validEntries) {
     const key = toUtcMonthKey(date);
-    const curr = totals.get(key) || { spend: 0, invoices: 0 };
+    const curr = totals.get(key) || {
+      spend: 0,
+      invoices: 0,
+      date: new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1)),
+    };
     curr.spend += amount;
     curr.invoices += 1;
     totals.set(key, curr);
   }
 
+  const monthSpan =
+    (anchorYear - earliestDate.getUTCFullYear()) * 12 +
+    (anchorMonth - earliestDate.getUTCMonth());
+
+  if (monthSpan > 5 && totals.size > 0) {
+    return [...totals.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .slice(-12)
+      .map(([key, bucket]) => ({
+        key,
+        label: bucket.date.toLocaleDateString("en-US", {
+          month: "short",
+          year: spansMultipleYears ? "2-digit" : undefined,
+          timeZone: "UTC",
+        }),
+        spend: Number(bucket.spend.toFixed(2)),
+        invoices: bucket.invoices,
+      }));
+  }
+
   const startMonthDate = new Date(Date.UTC(anchorYear, anchorMonth - 5, 1));
-  const spansMultipleYears = startMonthDate.getUTCFullYear() !== anchorYear;
+  const windowSpansYears = startMonthDate.getUTCFullYear() !== anchorYear;
 
   const points: SpendingTrendPoint[] = [];
   for (let i = 5; i >= 0; i--) {
@@ -166,7 +237,7 @@ export function computeSpendingTrend(
       key,
       label: d.toLocaleDateString("en-US", {
         month: "short",
-        year: spansMultipleYears ? "2-digit" : undefined,
+        year: windowSpansYears ? "2-digit" : undefined,
         timeZone: "UTC",
       }),
       spend: Number(bucket.spend.toFixed(2)),
