@@ -394,82 +394,37 @@ export default function MyProfilePage() {
                 </div>
               </div>
 
-              {/* Notification Preferences & Language / Timezone */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-                  <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-                    <Bell className="w-4 h-4 text-slate-700" />
-                    <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                      Email Notification Preferences
-                    </h3>
-                  </div>
-
-                  <div className="space-y-2.5 text-xs">
-                    {[
-                      { key: "invoiceAlerts", label: "New invoice uploads & extractions" },
-                      { key: "approvalAlerts", label: "Pending approval & decision alerts" },
-                      { key: "overdueReminders", label: "Overdue invoice reminders" },
-                      { key: "securityAlerts", label: "Password & security notifications" },
-                    ].map((item) => (
-                      <label
-                        key={item.key}
-                        className="flex items-center justify-between p-2.5 rounded-lg hover:bg-slate-50 cursor-pointer border border-transparent hover:border-slate-200/80"
-                      >
-                        <span className="text-slate-700 font-medium">{item.label}</span>
-                        <input
-                          type="checkbox"
-                          checked={(notifPrefs as any)[item.key]}
-                          onChange={(e) =>
-                            setNotifPrefs({ ...notifPrefs, [item.key]: e.target.checked })
-                          }
-                          className="rounded border-slate-300 text-slate-900 focus:ring-slate-900 w-4 h-4"
-                        />
-                      </label>
-                    ))}
-                  </div>
+              {/* Notification Preferences */}
+              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+                <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+                  <Bell className="w-4 h-4 text-slate-700" />
+                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                    Email Notification Preferences
+                  </h3>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-                  <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-                    <Globe className="w-4 h-4 text-slate-700" />
-                    <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                      Language &amp; Time Zone
-                    </h3>
-                  </div>
-
-                  <div className="space-y-3 text-xs">
-                    <div>
-                      <label className="block font-semibold text-slate-700 mb-1">
-                        Display Language
-                      </label>
-                      <select
-                        value={language}
-                        onChange={(e) => setLanguage(e.target.value)}
-                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
-                      >
-                        {LANGUAGES.map((l) => (
-                          <option key={l.code} value={l.code}>
-                            {l.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block font-semibold text-slate-700 mb-1">Time Zone</label>
-                      <select
-                        value={timezone}
-                        onChange={(e) => setTimezone(e.target.value)}
-                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
-                      >
-                        {TIMEZONES.map((tz) => (
-                          <option key={tz.value} value={tz.value}>
-                            {tz.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                  {[
+                    { key: "invoiceAlerts", label: "New invoice uploads & extractions" },
+                    { key: "approvalAlerts", label: "Pending approval & decision alerts" },
+                    { key: "overdueReminders", label: "Overdue invoice reminders" },
+                    { key: "securityAlerts", label: "Password & security notifications" },
+                  ].map((item) => (
+                    <label
+                      key={item.key}
+                      className="flex items-center justify-between p-2.5 rounded-lg hover:bg-slate-50 cursor-pointer border border-slate-100 hover:border-slate-200/80"
+                    >
+                      <span className="text-slate-700 font-medium">{item.label}</span>
+                      <input
+                        type="checkbox"
+                        checked={(notifPrefs as any)[item.key]}
+                        onChange={(e) =>
+                          setNotifPrefs({ ...notifPrefs, [item.key]: e.target.checked })
+                        }
+                        className="rounded border-slate-300 text-slate-900 focus:ring-slate-900 w-4 h-4"
+                      />
+                    </label>
+                  ))}
                 </div>
               </div>
 
