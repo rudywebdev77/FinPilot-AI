@@ -750,9 +750,17 @@ export default function InvoiceDetailPage() {
                 <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
                   Approval Decision
                 </h4>
-                <span className="text-[11px] text-slate-500 font-medium">
-                  Active: <span className="font-bold text-slate-800">{user?.name}</span>
-                </span>
+                {invoice.status === "approved" || invoice.status === "paid" ? (
+                  lastApproval && (
+                    <span className="text-[11px] text-slate-500 font-medium">
+                      Approver: <span className="font-bold text-slate-800">{lastApproval.approverName}</span>
+                    </span>
+                  )
+                ) : invoice.status !== "rejected" ? (
+                  <span className="text-[11px] text-slate-500 font-medium">
+                    Active: <span className="font-bold text-slate-800">{user?.name}</span>
+                  </span>
+                ) : null}
               </div>
 
               {/* Status or permission state */}
@@ -772,14 +780,19 @@ export default function InvoiceDetailPage() {
                     </p>
                   </div>
                   {canVoid && (
-                    <button
-                      type="button"
-                      onClick={() => setIsVoidModalOpen(true)}
-                      className="w-full py-2 px-3 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      <span>Void / Reverse Approval</span>
-                    </button>
+                    <div className="space-y-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setIsVoidModalOpen(true)}
+                        className="w-full py-2 px-3 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Void / Reverse Approval</span>
+                      </button>
+                      <p className="text-[11px] text-slate-500 text-center">
+                        Reversal requires a reason and is recorded in the audit trail.
+                      </p>
+                    </div>
                   )}
                 </div>
               ) : invoice.status === "rejected" ? (
