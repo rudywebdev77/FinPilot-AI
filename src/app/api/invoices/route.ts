@@ -3,6 +3,7 @@ import { mockStore } from "@/lib/db/mockStore";
 import { Invoice } from "@/lib/models/Invoice";
 import { connectToDatabase } from "@/lib/db/mongodb";
 import { getAuthUser } from "@/lib/auth/rbac";
+import { getRoleDisplayName } from "@/lib/utils";
 import { logAudit } from "@/lib/audit/logger";
 import { validateInvoiceData } from "@/lib/validation/invoiceValidator";
 import { matchPurchaseOrder } from "@/lib/matching/poMatcher";
@@ -138,8 +139,8 @@ export async function POST(req: NextRequest) {
           action: "requested_review",
           comments:
             poMatchResult.difference > 0
-              ? `Invoice submitted with PO discrepancy: +$${poMatchResult.difference.toFixed(2)}. Escalated to Senior Approver.`
-              : `Invoice extracted & validated. Routed to ${requiredApprovalRole}.`,
+              ? `Invoice submitted with PO discrepancy: +$${poMatchResult.difference.toFixed(2)}. Escalated to ${getRoleDisplayName("senior_approver")}.`
+              : `Invoice extracted & validated. Routed to ${getRoleDisplayName(requiredApprovalRole)}.`,
           timestamp: new Date().toISOString(),
         },
       ],

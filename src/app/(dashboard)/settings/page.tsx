@@ -533,8 +533,8 @@ export default function SettingsPage() {
                               : `$${rule.minAmount.toLocaleString()} – $${rule.maxAmount.toLocaleString()}`}
                           </td>
                           <td className="py-3.5 px-4">
-                            <span className={`text-[10px] font-semibold px-2 py-0.5 rounded border capitalize ${getRoleBadgeColor(rule.requiredRole)}`}>
-                              {rule.requiredRole.replace("_", " ")}
+                            <span className={`text-[10px] font-semibold px-2 py-0.5 rounded border whitespace-nowrap ${getRoleBadgeColor(rule.requiredRole)}`}>
+                              {getRoleDisplayName(rule.requiredRole)}
                             </span>
                           </td>
                           <td className="py-3.5 px-4">

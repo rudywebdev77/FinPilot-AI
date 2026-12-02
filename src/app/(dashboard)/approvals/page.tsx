@@ -199,7 +199,7 @@ export default function ApprovalsPage() {
                           Your queue is currently clear!
                         </p>
                         <p className="text-xs text-slate-500">
-                          Switch to another role above or view &quot;All Queues&quot; to review other assigned invoices.
+                          Check All Queues to see invoices assigned to other approvers.
                         </p>
                       </div>
                     </td>
@@ -257,17 +257,20 @@ export default function ApprovalsPage() {
                               <span>2-Way Match</span>
                             </span>
                           ) : (
-                            <span className="text-slate-400 text-[11px]">No PO</span>
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                              <AlertTriangle className="w-3 h-3 text-amber-600" />
+                              <span>No PO Match</span>
+                            </span>
                           )}
                         </td>
 
                         <td className="py-3.5 px-4">
                           <span
-                            className={`text-[10px] font-semibold px-2 py-0.5 rounded border capitalize ${getRoleBadgeColor(
+                            className={`text-[10px] font-semibold px-2 py-0.5 rounded border whitespace-nowrap ${getRoleBadgeColor(
                               inv.requiredApprovalRole || "manager"
                             )}`}
                           >
-                            {(inv.requiredApprovalRole || "manager").replace("_", " ")}
+                            {getRoleDisplayName(inv.requiredApprovalRole || "manager")}
                           </span>
                         </td>
 
@@ -326,27 +329,27 @@ export default function ApprovalsPage() {
             </h4>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-              <span className="font-bold text-slate-900 block">Tier 1: Operations Manager</span>
+              <span className="font-bold text-slate-900 block">Tier 1: Department Manager</span>
               <span className="text-emerald-700 font-semibold block mt-1">$0.00 – $1,000.00</span>
-              <p className="text-[11px] text-slate-500 mt-1">
-                Standard operational and office supply purchases with matching POs.
+              <p className="text-[11px] text-slate-600 mt-1">
+                Standard operational and office supply purchases within threshold.
               </p>
             </div>
 
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-              <span className="font-bold text-slate-900 block">Tier 2: Finance Director</span>
+              <span className="font-bold text-slate-900 block">Tier 2: Finance Manager</span>
               <span className="text-amber-700 font-semibold block mt-1">$1,000.01 – $5,000.00</span>
-              <p className="text-[11px] text-slate-500 mt-1">
+              <p className="text-[11px] text-slate-600 mt-1">
                 Mid-level vendor expenditures, recurring services, and logistics.
               </p>
             </div>
 
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-              <span className="font-bold text-slate-900 block">Tier 3: Senior VP & Approver</span>
+              <span className="font-bold text-slate-900 block">Tier 3: Senior VP of Finance</span>
               <span className="text-rose-700 font-semibold block mt-1">Above $5,000.00</span>
-              <p className="text-[11px] text-slate-500 mt-1">
+              <p className="text-[11px] text-slate-600 mt-1">
                 High-value capital outlays, annual software, and infrastructure.
               </p>
             </div>
@@ -355,8 +358,19 @@ export default function ApprovalsPage() {
               <span className="font-bold text-amber-950 block">Exception: PO Discrepancy</span>
               <span className="text-amber-800 font-semibold block mt-1">Any Amount (Escalated)</span>
               <p className="text-[11px] text-amber-900 mt-1">
-                ANY invoice exceeding PO total requires Senior Approver authorization.
+                ANY invoice exceeding PO total requires Senior VP of Finance authorization.
               </p>
+            </div>
+          </div>
+
+          <div className="mt-4 pt-4 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-3 text-[11px] text-slate-600">
+            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200/80">
+              <span className="font-bold text-slate-800">No-PO Invoice Rule: </span>
+              Invoices without a matching PO follow the standard amount-tier routing above and are flagged with a <span className="font-semibold text-amber-800">No PO Match</span> warning badge for reviewer verification.
+            </div>
+            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200/80">
+              <span className="font-bold text-slate-800">Segregation of Duties: </span>
+              The uploader (Staff Accountant) cannot approve their own invoice. Any <span className="font-semibold text-purple-800">System Admin</span> override is permanently logged in the audit trail.
             </div>
           </div>
         </div>

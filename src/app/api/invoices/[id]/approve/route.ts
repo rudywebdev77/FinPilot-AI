@@ -99,6 +99,12 @@ export async function POST(
         ? "rejected"
         : "pending_approval";
 
+    const isAdminOverride =
+      action === "approved" &&
+      authUser.role === "admin" &&
+      invoice.requiredApprovalRole &&
+      invoice.requiredApprovalRole !== "admin";
+
     const historyEntry = {
       step: (invoice.approvalHistory?.length || 0) + 1,
       approverRole: authUser.role,
@@ -107,7 +113,9 @@ export async function POST(
       action,
       comments:
         (typeof comments === "string" && comments.trim()) ||
-        `Invoice ${action} by ${authUser.name} (${getRoleDisplayName(authUser.role)}).`,
+        (isAdminOverride
+          ? `Approved via System Admin override by ${authUser.name}.`
+          : `Invoice ${action} by ${authUser.name} (${getRoleDisplayName(authUser.role)}).`),
       timestamp: new Date().toISOString(),
     };
 
@@ -149,7 +157,8 @@ export async function POST(
         vendor: invoice.vendorName,
         amount: invoice.totalAmount,
         action,
-        comments,
+        comments: historyEntry.comments,
+        override: isAdminOverride,
         role: authUser.role,
       },
     });
