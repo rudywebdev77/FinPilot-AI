@@ -479,7 +479,7 @@ export const DEMO_INVOICES: IInvoice[] = [
         },
       ],
     },
-    requiredApprovalRole: "manager",
+    requiredApprovalRole: "finance",
     approvalHistory: [],
     uploadedBy: {
       id: "usr_accountant_01",

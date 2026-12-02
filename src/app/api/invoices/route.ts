@@ -126,15 +126,9 @@ export async function POST(req: NextRequest) {
       invoiceItems: items,
     });
 
-    let requiredApprovalRole: any = "manager";
-    if (poMatchResult.status === "over_po" || poMatchResult.difference > 0) {
-      requiredApprovalRole = "senior_approver";
-    } else if (totalAmount <= 1000) {
-      requiredApprovalRole = "manager";
-    } else if (totalAmount <= 5000) {
-      requiredApprovalRole = "finance";
-    } else {
-      requiredApprovalRole = "senior_approver";
+    let requiredApprovalRole: any = "finance";
+    if (poMatchResult.status === "over_po" || poMatchResult.difference > 0 || totalAmount > 5000) {
+      requiredApprovalRole = "admin";
     }
 
     const invoicePayload: any = {

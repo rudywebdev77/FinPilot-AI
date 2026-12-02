@@ -204,9 +204,15 @@ export default function ApprovalsPage() {
                 ) : (
                   filteredInvoices.map((inv) => {
                     const isOverPO = inv.poMatchResult?.status === "over_po";
+                    const displayRole =
+                      !inv.requiredApprovalRole || inv.requiredApprovalRole === "manager"
+                        ? "finance"
+                        : inv.requiredApprovalRole === "senior_approver"
+                        ? "admin"
+                        : inv.requiredApprovalRole;
                     const isMyRole =
                       role === "admin" ||
-                      role === "senior_approver" ||
+                      role === "finance" ||
                       inv.requiredApprovalRole === role;
 
                     return (
@@ -264,10 +270,10 @@ export default function ApprovalsPage() {
                         <td className="py-3.5 px-4">
                           <span
                             className={`text-[10px] font-semibold px-2 py-0.5 rounded border whitespace-nowrap ${getRoleBadgeColor(
-                              inv.requiredApprovalRole || "manager"
+                              displayRole
                             )}`}
                           >
-                            {getRoleDisplayName(inv.requiredApprovalRole || "manager")}
+                            {getRoleDisplayName(displayRole)}
                           </span>
                         </td>
 
@@ -291,12 +297,9 @@ export default function ApprovalsPage() {
                                 </button>
                               </>
                             ) : (
-                              <button
-                                onClick={() => switchRole(inv.requiredApprovalRole as any)}
-                                className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 underline"
-                              >
-                                Switch to Sign Off
-                              </button>
+                              <span className="text-[11px] font-medium text-slate-400">
+                                View Only
+                              </span>
                             )}
 
                             <Link
@@ -326,28 +329,20 @@ export default function ApprovalsPage() {
             </h4>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-              <span className="font-bold text-slate-900 block">Tier 1: Department Manager</span>
-              <span className="text-emerald-700 font-semibold block mt-1">$0.00 – $1,000.00</span>
+              <span className="font-bold text-slate-900 block">Tier 1: Finance Manager</span>
+              <span className="text-emerald-700 font-semibold block mt-1">$0.00 – $5,000.00</span>
               <p className="text-[11px] text-slate-600 mt-1">
-                Standard operational and office supply purchases within threshold.
+                Standard operational supplies, recurring services, and mid-level vendor invoices.
               </p>
             </div>
 
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-              <span className="font-bold text-slate-900 block">Tier 2: Finance Manager</span>
-              <span className="text-amber-700 font-semibold block mt-1">$1,000.01 – $5,000.00</span>
-              <p className="text-[11px] text-slate-600 mt-1">
-                Mid-level vendor expenditures, recurring services, and logistics.
-              </p>
-            </div>
-
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-              <span className="font-bold text-slate-900 block">Tier 3: Senior VP of Finance</span>
+              <span className="font-bold text-slate-900 block">Tier 2: System Admin</span>
               <span className="text-rose-700 font-semibold block mt-1">Above $5,000.00</span>
               <p className="text-[11px] text-slate-600 mt-1">
-                High-value capital outlays, annual software, and infrastructure.
+                High-value capital outlays, annual software, and infrastructure spend.
               </p>
             </div>
 
@@ -355,7 +350,7 @@ export default function ApprovalsPage() {
               <span className="font-bold text-slate-900 block">Exception: PO Discrepancy</span>
               <span className="text-amber-700 font-semibold block mt-1">Any Amount (Escalated)</span>
               <p className="text-[11px] text-slate-600 mt-1">
-                ANY invoice exceeding PO total requires Senior VP of Finance authorization.
+                ANY invoice exceeding PO total requires Finance Manager or System Admin review.
               </p>
             </div>
           </div>
