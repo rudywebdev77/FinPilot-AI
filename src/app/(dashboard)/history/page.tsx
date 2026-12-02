@@ -271,14 +271,14 @@ export default function HistoryPage() {
 
       <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-5">
         {/* Filter Bar */}
-        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4">
+          <div className="flex items-center gap-2 overflow-x-auto max-w-full pb-1 xl:pb-0">
             {visibleTabs.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setEntityFilter(tab.id)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap flex-shrink-0 ${
                   entityFilter === tab.id
                     ? "bg-slate-800 text-white shadow-xs"
                     : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
@@ -291,7 +291,7 @@ export default function HistoryPage() {
               <button
                 type="button"
                 onClick={() => setEntityFilter("ai_chat")}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
                   entityFilter === "ai_chat"
                     ? "bg-indigo-600 text-white shadow-xs"
                     : "bg-white text-indigo-700 hover:bg-indigo-50 border border-indigo-200"
