@@ -354,10 +354,10 @@ export default function ApprovalsPage() {
               </p>
             </div>
 
-            <div className="p-4 rounded-xl bg-amber-50/80 border border-amber-300">
-              <span className="font-bold text-amber-950 block">Exception: PO Discrepancy</span>
-              <span className="text-amber-800 font-semibold block mt-1">Any Amount (Escalated)</span>
-              <p className="text-[11px] text-amber-900 mt-1">
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <span className="font-bold text-slate-900 block">Exception: PO Discrepancy</span>
+              <span className="text-amber-700 font-semibold block mt-1">Any Amount (Escalated)</span>
+              <p className="text-[11px] text-slate-600 mt-1">
                 ANY invoice exceeding PO total requires Senior VP of Finance authorization.
               </p>
             </div>
