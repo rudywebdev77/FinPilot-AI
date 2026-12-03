@@ -44,6 +44,7 @@ export async function PATCH(
     }
 
     let updatedUser: any = null;
+    let oldEmail: string | null = null;
     const conn = await connectToDatabase();
 
     if (conn) {
@@ -57,6 +58,10 @@ export async function PATCH(
         }
 
         if (mongoose.Types.ObjectId.isValid(id)) {
+          // Update se pehle purani email save karein (mock store sync ke liye)
+          const oldDoc = await User.findById(id).select("email").lean();
+          oldEmail = oldDoc?.email ?? null;
+
           const doc = await User.findByIdAndUpdate(
             id,
             { name, email, department, role },
@@ -84,7 +89,14 @@ export async function PATCH(
       );
     }
 
-    const mockUpdated = mockStore.updateUser(id, { name, email, department, role });
+    // Mock record id se dhoondein, warna purani email se
+    const mockTarget =
+      mockStore.findUserById(id) ||
+      (oldEmail ? mockStore.findUserByEmail(oldEmail) : undefined);
+
+    const mockUpdated = mockTarget
+      ? mockStore.updateUser(mockTarget._id, { name, email, department, role })
+      : undefined;
     if (!updatedUser && mockUpdated) {
       const { passwordHash: _, ...rest } = mockUpdated;
       updatedUser = rest;
@@ -150,14 +162,25 @@ export async function DELETE(
     );
   }
 
+  let deletedEmail: string | null = null;
   const conn = await connectToDatabase();
   if (conn) {
     try {
+      if (mongoose.Types.ObjectId.isValid(id)) {
+        const u = await User.findById(id).select("email").lean();
+        deletedEmail = u?.email ?? null;
+      }
       await User.findByIdAndDelete(id);
     } catch {}
   }
 
   mockStore.deleteUser(id);
+
+  // Mock mein usi email wala record bhi hatayein
+  if (deletedEmail) {
+    const mockMatch = mockStore.findUserByEmail(deletedEmail);
+    if (mockMatch) mockStore.deleteUser(mockMatch._id);
+  }
 
   await logAudit({
     userId: authUser?.userId || "usr_admin_01",

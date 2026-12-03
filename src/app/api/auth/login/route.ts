@@ -18,16 +18,21 @@ export async function POST(req: NextRequest) {
     }
 
     let foundUser: any = null;
+    let dbConnected = false;
 
     // Try MongoDB first
     try {
-      await connectToDatabase();
-      foundUser = await User.findOne({ email: email.toLowerCase().trim() });
+      const conn = await connectToDatabase();
+      if (conn) {
+        dbConnected = true;
+        foundUser = await User.findOne({ email: email.toLowerCase().trim() });
+      }
     } catch {
-      // Fallback to mock store
+      // DB unavailable
     }
 
-    if (!foundUser) {
+    // Mock store sirf tab use hoga jab DB available na ho
+    if (!foundUser && !dbConnected) {
       foundUser = mockStore.findUserByEmail(email);
     }
 

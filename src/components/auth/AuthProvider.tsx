@@ -86,10 +86,11 @@ export function AuthProvider({
   const logout = async () => {
     try {
       await fetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      // Always clear local session and redirect even if the network request fails
+    } finally {
       setUser(null);
       window.location.href = "/login";
-    } catch (err) {
-      console.error("Logout failed:", err);
     }
   };
 
