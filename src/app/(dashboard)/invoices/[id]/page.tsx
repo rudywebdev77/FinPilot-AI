@@ -389,7 +389,7 @@ export default function InvoiceDetailPage() {
   const authCheck = canUserApproveInvoice(role, invoice.totalAmount, Boolean(hasDiscrepancy));
 
   return (
-    <div>
+    <div className="min-w-0 overflow-x-hidden">
       <Topbar
         title={`Invoice #${invoice.invoiceNumber}`}
         subtitle={`${invoice.vendorName} • Issued ${formatDate(invoice.invoiceDate)}`}
@@ -464,7 +464,7 @@ export default function InvoiceDetailPage() {
 
         {/* Purchase Order 2-Way Match Card (Prominently displaying the $500 discrepancy if present!) */}
         <div
-          className={`p-6 rounded-2xl border transition-all ${
+          className={`p-4 sm:p-6 rounded-2xl border transition-all ${
             hasDiscrepancy
               ? "bg-amber-50/90 border-amber-300 text-amber-950 shadow-sm"
               : invoice.poMatchResult?.status === "exact"
@@ -472,10 +472,10 @@ export default function InvoiceDetailPage() {
               : "bg-white border-slate-200 text-slate-900 shadow-xs"
           }`}
         >
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex items-start gap-3.5">
+          <div className="flex flex-col sm:flex-row items-start justify-between gap-4">
+            <div className="flex items-start gap-3.5 min-w-0">
               <div
-                className={`p-2.5 rounded-xl ${
+                className={`p-2.5 rounded-xl flex-shrink-0 ${
                   hasDiscrepancy
                     ? "bg-amber-100 text-amber-800"
                     : invoice.poMatchResult?.status === "exact"
@@ -492,8 +492,8 @@ export default function InvoiceDetailPage() {
                 )}
               </div>
 
-              <div>
-                <div className="flex items-center gap-2">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-base font-bold tracking-tight">
                     {hasDiscrepancy
                       ? "Purchase Order Discrepancy Detected (2-Way Matching)"
@@ -508,7 +508,7 @@ export default function InvoiceDetailPage() {
                   )}
                 </div>
 
-                <p className="text-xs font-medium mt-1 leading-relaxed max-w-3xl">
+                <p className="text-xs font-medium mt-1 leading-relaxed max-w-3xl break-words">
                   {invoice.poMatchResult?.discrepancyReason ||
                     (invoice.poMatchResult?.status === "exact"
                       ? `Invoice total perfectly matches Purchase Order ${invoice.poNumber} at ${formatCurrency(
@@ -518,7 +518,7 @@ export default function InvoiceDetailPage() {
                 </p>
 
                 {invoice.poMatchResult?.isMatched && (
-                  <div className="mt-4 flex flex-wrap items-center gap-4 text-xs font-semibold">
+                  <div className="mt-4 flex flex-wrap items-center gap-2 sm:gap-4 text-xs font-semibold">
                     <div className="bg-white/80 px-3 py-1.5 rounded-lg border">
                       <span className="text-slate-500">PO Amount: </span>
                       <span className="text-slate-900">
@@ -549,13 +549,13 @@ export default function InvoiceDetailPage() {
               </div>
             </div>
 
-            <div className="text-right flex-shrink-0">
+            <div className="text-left sm:text-right sm:flex-shrink-0 max-w-full">
               {invoice.status === "approved" || invoice.status === "paid" ? (
                 <>
                   <span className="text-[10px] font-bold uppercase tracking-wider block text-slate-500">
                     Approved By
                   </span>
-                  <span className="text-xs font-bold px-3 py-1 rounded-md border shadow-2xs mt-1 inline-block bg-emerald-50 text-emerald-800 border-emerald-200">
+                  <span className="text-xs font-bold px-3 py-1 rounded-md border shadow-2xs mt-1 inline-block bg-emerald-50 text-emerald-800 border-emerald-200 break-words">
                     {lastApproval
                       ? `${lastApproval.approverName} (${getRoleDisplayName(lastApproval.approverRole)})`
                       : getRoleDisplayName(invoice.requiredApprovalRole || "finance")}
@@ -596,47 +596,47 @@ export default function InvoiceDetailPage() {
         {/* Two-Column Grid: Details & Approval Control */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Column: Metadata & Line Items */}
-          <div className="lg:col-span-8 space-y-6">
+          <div className="lg:col-span-8 space-y-6 min-w-0">
             {/* Meta Card */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-xs">
               <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-4">
                 Invoice Overview
               </h4>
 
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
-                <div>
+                <div className="min-w-0">
                   <span className="text-slate-400 block mb-0.5">Vendor</span>
-                  <span className="font-semibold text-slate-900">{invoice.vendorName}</span>
+                  <span className="font-semibold text-slate-900 break-words">{invoice.vendorName}</span>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-slate-400 block mb-0.5">Vendor Tax ID</span>
-                  <span className="font-mono text-slate-700">{invoice.vendorTaxId || "94-2849102"}</span>
+                  <span className="font-mono text-slate-700 break-words">{invoice.vendorTaxId || "94-2849102"}</span>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-slate-400 block mb-0.5">Issue Date</span>
                   <span className="font-semibold text-slate-900">{formatDate(invoice.invoiceDate)}</span>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-slate-400 block mb-0.5">Due Date</span>
                   <span className="font-semibold text-slate-900">{formatDate(invoice.dueDate)}</span>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-slate-400 block mb-0.5">Payment Terms</span>
                   <span className="font-semibold text-slate-900">{invoice.paymentTerms}</span>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-slate-400 block mb-0.5">Currency</span>
                   <span className="font-semibold text-slate-900">{invoice.currency}</span>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-slate-400 block mb-0.5">PO Reference</span>
-                  <span className="font-mono font-semibold text-indigo-600">
+                  <span className="font-mono font-semibold text-indigo-600 break-words">
                     {invoice.poNumber || "None"}
                   </span>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-slate-400 block mb-0.5">Uploaded By</span>
-                  <span className="font-semibold text-slate-900">
+                  <span className="font-semibold text-slate-900 break-words">
                     {invoice.uploadedBy?.name || "Rachel Green"}
                   </span>
                 </div>
@@ -682,19 +682,19 @@ export default function InvoiceDetailPage() {
               </div>
 
               <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-col items-end space-y-1 text-xs">
-                <div className="w-64 flex justify-between text-slate-600">
+                <div className="w-full sm:w-64 flex justify-between text-slate-600">
                   <span>Subtotal:</span>
                   <span className="font-semibold text-slate-900">
                     {formatCurrency(invoice.subtotal)}
                   </span>
                 </div>
-                <div className="w-64 flex justify-between text-slate-600">
+                <div className="w-full sm:w-64 flex justify-between text-slate-600">
                   <span>Tax:</span>
                   <span className="font-semibold text-slate-900">
                     {formatCurrency(invoice.taxAmount)}
                   </span>
                 </div>
-                <div className="w-64 flex justify-between font-bold text-sm text-slate-900 border-t border-slate-200 pt-1.5">
+                <div className="w-full sm:w-64 flex justify-between font-bold text-sm text-slate-900 border-t border-slate-200 pt-1.5">
                   <span>Total Amount Due:</span>
                   <span className="text-emerald-700">{formatCurrency(invoice.totalAmount)}</span>
                 </div>
@@ -702,12 +702,12 @@ export default function InvoiceDetailPage() {
             </div>
 
             {/* Validation Checks */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-xs">
               <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-3">
                 Validation & Discrepancy Diagnostics
               </h4>
 
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center gap-2 text-xs">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                   <span className="text-slate-700 font-medium">Field Completeness</span>
@@ -739,9 +739,9 @@ export default function InvoiceDetailPage() {
           </div>
 
           {/* Right Column: Approval Action Center & Audit History */}
-          <div className="lg:col-span-4 space-y-6">
+          <div className="lg:col-span-4 space-y-6 min-w-0">
             {/* Approval Decision Box */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-4">
               <div className="flex items-center justify-between border-b pb-3">
                 <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
                   Approval Decision
@@ -889,7 +889,7 @@ export default function InvoiceDetailPage() {
             </div>
 
             {/* Audit History Timeline */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-4">
               <div className="flex items-center gap-2 border-b pb-3">
                 <History className="w-4 h-4 text-slate-600" />
                 <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
@@ -905,14 +905,14 @@ export default function InvoiceDetailPage() {
                         className={`absolute -left-1.5 top-0 w-3 h-3 rounded-full ${ev.dotColor} ring-4 ring-white`}
                       />
                       <div className="text-xs">
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-x-2">
                           <span className="font-bold text-slate-900">{ev.title}</span>
                           <span className="text-[10px] text-slate-500">
                             {formatDateTime(ev.timestamp)}
                           </span>
                         </div>
                         <span className="text-[10px] text-slate-500">{ev.subtitle}</span>
-                        <p className="mt-1 text-slate-700 bg-slate-50 p-2 rounded-lg border border-slate-100 text-[11px] leading-relaxed">
+                        <p className="mt-1 text-slate-700 bg-slate-50 p-2 rounded-lg border border-slate-100 text-[11px] leading-relaxed break-words">
                           {ev.details}
                         </p>
                       </div>
@@ -929,7 +929,7 @@ export default function InvoiceDetailPage() {
         {/* Custom Edit Invoice Modal */}
         {isEditModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full p-6 space-y-5 animate-in zoom-in-95 duration-150">
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 space-y-5 animate-in zoom-in-95 duration-150">
               <div className="flex items-center justify-between border-b pb-3">
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
@@ -950,7 +950,7 @@ export default function InvoiceDetailPage() {
               </div>
 
               <form onSubmit={handleSaveEdit} className="space-y-4" noValidate>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
                       Vendor Name *
@@ -1001,7 +1001,7 @@ export default function InvoiceDetailPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
                       Total Amount ($) *
@@ -1053,7 +1053,7 @@ export default function InvoiceDetailPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
                       Payment Terms
@@ -1112,7 +1112,7 @@ export default function InvoiceDetailPage() {
         {/* Void / Reverse Modal */}
         {isVoidModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4 animate-in zoom-in-95 duration-150">
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 space-y-4 animate-in zoom-in-95 duration-150">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center border border-amber-200 flex-shrink-0">
                   <RotateCcw className="w-5 h-5" />
@@ -1179,7 +1179,7 @@ export default function InvoiceDetailPage() {
         {/* Custom Delete Confirmation Modal (NO javascript alert/confirm) */}
         {isDeleteModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4 animate-in zoom-in-95 duration-150">
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 space-y-4 animate-in zoom-in-95 duration-150">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-200 flex-shrink-0">
                   <Trash2 className="w-5 h-5" />
