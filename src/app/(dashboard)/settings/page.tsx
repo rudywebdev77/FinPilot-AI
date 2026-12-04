@@ -172,7 +172,7 @@ export default function SettingsPage() {
     }
   }
 
-  function handleChangePassword(e: React.FormEvent) {
+  async function handleChangePassword(e: React.FormEvent) {
     e.preventDefault();
     if (!currentPassword || !newPassword || !confirmPassword) {
       setPwMsg({ type: "error", text: "Sab fields fill karein." });
@@ -186,9 +186,23 @@ export default function SettingsPage() {
       setPwMsg({ type: "error", text: "Password kam se kam 8 characters ka hona chahiye." });
       return;
     }
-    setPwMsg({ type: "success", text: "Password successfully change ho gaya." });
-    setCurrentPassword(""); setNewPassword(""); setConfirmPassword("");
-    setTimeout(() => setPwMsg(null), 3000);
+    try {
+      const res = await fetch("/api/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setPwMsg({ type: "error", text: data.error || "Password change nahi ho saka." });
+        return;
+      }
+      setPwMsg({ type: "success", text: "Password successfully change ho gaya." });
+      setCurrentPassword(""); setNewPassword(""); setConfirmPassword("");
+      setTimeout(() => setPwMsg(null), 3000);
+    } catch {
+      setPwMsg({ type: "error", text: "Network error. Dobara try karein." });
+    }
   }
 
   return (
