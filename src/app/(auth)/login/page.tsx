@@ -3,34 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { Sparkles, ArrowRight, Lock, Mail, Eye, EyeOff, ShieldCheck, KeyRound, X, CheckCircle2 } from "lucide-react";
-
-const ROLE_ACCOUNTS = [
-  {
-    role: "accountant",
-    name: "Rachel Green",
-    email: "accountant@finpilot.ai",
-    title: "Staff Accountant",
-    badge: "Invoicing & POs",
-    badgeColor: "bg-blue-100 text-blue-700 border-blue-200",
-  },
-  {
-    role: "finance",
-    name: "Sarah Chen",
-    email: "finance@finpilot.ai",
-    title: "Finance Manager",
-    badge: "Approvals & Reports",
-    badgeColor: "bg-amber-100 text-amber-700 border-amber-200",
-  },
-  {
-    role: "admin",
-    name: "Alex Vance",
-    email: "admin@finpilot.ai",
-    title: "System Admin",
-    badge: "Full Admin",
-    badgeColor: "bg-purple-100 text-purple-700 border-purple-200",
-  },
-];
+import { Sparkles, ArrowRight, Lock, Mail, Eye, EyeOff, ShieldCheck, X, CheckCircle2 } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -95,12 +68,6 @@ export default function LoginPage() {
       setError("Invalid email or password. Please verify your credentials.");
       setLoading(false);
     }
-  };
-
-  const handleFillCredentials = (accountEmail: string) => {
-    setEmail(accountEmail);
-    setPassword("Demo1234!");
-    setError("");
   };
 
   return (
@@ -214,39 +181,6 @@ export default function LoginPage() {
               <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
             </button>
           </form>
-
-          {/* Quick role switcher panel */}
-          <div className="mt-8 pt-6 border-t border-slate-100">
-            <div className="flex items-center gap-1.5 mb-2.5">
-              <KeyRound className="w-3.5 h-3.5 text-slate-400" />
-              <p className="text-[11px] font-semibold text-slate-700 uppercase tracking-wider">
-                Quick Sign-In by Role
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              {ROLE_ACCOUNTS.map((acc) => (
-                <button
-                  key={acc.role}
-                  type="button"
-                  onClick={() => handleFillCredentials(acc.email)}
-                  className={`w-full px-3 py-2 rounded-xl border text-left transition-all flex items-center justify-between text-xs hover:border-slate-900 hover:bg-slate-50 ${
-                    email === acc.email
-                      ? "border-slate-900 bg-slate-50 ring-1 ring-slate-900"
-                      : "border-slate-200 bg-white"
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <p className="font-semibold text-slate-900">{acc.name} <span className="text-slate-400 font-normal">({acc.title})</span></p>
-                    <p className="text-[11px] text-slate-500 font-mono truncate">{acc.email}</p>
-                  </div>
-                  <span className={`text-[10px] font-semibold px-2 py-0.5 rounded border capitalize ${acc.badgeColor}`}>
-                    {acc.badge}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
 
         <p className="text-center text-xs text-slate-500 mt-6">
