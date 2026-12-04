@@ -110,7 +110,7 @@ export default function LoginPage() {
                 <input
                   type="email"
                   value={email}
-                  placeholder="e.g. accountant@finpilot.ai"
+                  placeholder="e.g. finpilot@gmail.com"
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white transition-all placeholder-slate-400 font-medium"
                   required
@@ -126,7 +126,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    setForgotEmail(email || "admin@finpilot.ai");
+                    setForgotEmail(email);
                     setForgotError("");
                     setForgotMessage("");
                     setShowForgotModal(true);
@@ -230,7 +230,7 @@ export default function LoginPage() {
                   type="email"
                   value={forgotEmail}
                   onChange={(e) => setForgotEmail(e.target.value)}
-                  placeholder="admin@finpilot.ai"
+                  placeholder="e.g. finpilot@gmail.com"
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900"
                   required
                 />
