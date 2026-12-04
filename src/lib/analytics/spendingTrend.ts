@@ -1,4 +1,4 @@
-export type SpendingTimeframe = "daily" | "weekly" | "monthly" | "yearly";
+export type SpendingTimeframe = "today" | "daily" | "weekly" | "monthly" | "yearly";
 
 export interface SpendingTrendPoint {
   key: string;
@@ -66,6 +66,57 @@ export function computeSpendingTrend(
   const anchorMonth = anchorDate.getUTCMonth();
   const anchorDay = anchorDate.getUTCDate();
   const spansMultipleYears = earliestDate.getUTCFullYear() !== anchorYear;
+
+  if (timeframe === "today") {
+    const now = new Date();
+    const todayKey = toUtcDayKey(now);
+    const localTodayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(
+      2,
+      "0"
+    )}-${String(now.getDate()).padStart(2, "0")}`;
+
+    const slots = [
+      { key: "00", label: "12 AM", startHour: 0, endHour: 4 },
+      { key: "04", label: "4 AM", startHour: 4, endHour: 8 },
+      { key: "08", label: "8 AM", startHour: 8, endHour: 12 },
+      { key: "12", label: "12 PM", startHour: 12, endHour: 16 },
+      { key: "16", label: "4 PM", startHour: 16, endHour: 20 },
+      { key: "20", label: "8 PM", startHour: 20, endHour: 24 },
+    ];
+
+    const buckets = slots.map((s) => ({
+      key: `${localTodayKey}-${s.key}`,
+      label: s.label,
+      spend: 0,
+      invoices: 0,
+      startHour: s.startHour,
+      endHour: s.endHour,
+    }));
+
+    for (const inv of invoices) {
+      if (inv.status === "rejected") continue;
+      const d = getValidInvoiceDate(inv);
+      if (!d) continue;
+      const dUtcKey = toUtcDayKey(d);
+      const dLocalKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(
+        2,
+        "0"
+      )}-${String(d.getDate()).padStart(2, "0")}`;
+      if (dUtcKey !== todayKey && dLocalKey !== localTodayKey) continue;
+
+      const hr = d.getHours();
+      const target = buckets.find((b) => hr >= b.startHour && hr < b.endHour) || buckets[0];
+      target.spend += Number(inv.totalAmount) || 0;
+      target.invoices += 1;
+    }
+
+    return buckets.map(({ key, label, spend, invoices: count }) => ({
+      key,
+      label,
+      spend,
+      invoices: count,
+    }));
+  }
 
   if (timeframe === "daily") {
     const totals = new Map<string, { spend: number; invoices: number; date: Date }>();

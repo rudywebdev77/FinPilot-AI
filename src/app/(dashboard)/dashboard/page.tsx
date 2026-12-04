@@ -116,10 +116,10 @@ export default function DashboardPage() {
 
   const chartData = computeSpendingTrend(invoices, timeframe);
 
-  const timeframeMeta: Record<SpendingTimeframe, { title: string; subtitle: string }> = {
-    daily: {
-      title: "Daily Spending Trend",
-      subtitle: "Summary of your daily payment volume.",
+  const timeframeMeta: Record<string, { title: string; subtitle: string }> = {
+    today: {
+      title: "Today's Spending Trend",
+      subtitle: "Summary of today's payment volume.",
     },
     weekly: {
       title: "Weekly Spending Trend",
@@ -342,7 +342,7 @@ export default function DashboardPage() {
                 </p>
               </div>
               <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
-                {(["daily", "weekly", "monthly", "yearly"] as SpendingTimeframe[]).map((tf) => (
+                {(["today", "weekly", "monthly", "yearly"] as SpendingTimeframe[]).map((tf) => (
                   <button
                     key={tf}
                     type="button"
