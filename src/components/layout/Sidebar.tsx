@@ -45,7 +45,7 @@ const NAV_ITEMS: NavItem[] = [
   { name: "Reports", href: "/reports", icon: BarChart3, roles: ["finance", "admin"] },
   { name: "AI Assistant", href: "/assistant", icon: Bot, ai: true, roles: ["accountant", "finance", "admin"] },
   { name: "History", href: "/history", icon: History, roles: ["accountant", "finance", "admin"] },
-  { name: "My Profile", href: "/profile", icon: UserCircle, roles: ["accountant", "finance", "admin"] },
+  { name: "My Profile", href: "/profile", icon: UserCircle, roles: ["accountant", "finance"] },
   { name: "Users", href: "/users", icon: Users, roles: ["admin"] },
   { name: "Settings", href: "/settings", icon: Settings, roles: ["admin"] },
 ];

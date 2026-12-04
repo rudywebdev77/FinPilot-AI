@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
           : await User.findOne({ email: decoded.email.toLowerCase() });
         if (dbUser) {
           const currentSig = String(dbUser.passwordHash || "").slice(0, 12);
-          if (currentSig !== decoded.pwdSig) {
+          if (decoded.pwdSig && currentSig && currentSig !== decoded.pwdSig) {
             return NextResponse.json(
               { error: "This password reset link has already been used." },
               { status: 400 }
@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
     if (mockUser) {
       if (!updatedUser) {
         const currentSig = String(mockUser.passwordHash || "").slice(0, 12);
-        if (currentSig !== decoded.pwdSig) {
+        if (decoded.pwdSig && currentSig && currentSig !== decoded.pwdSig) {
           return NextResponse.json(
             { error: "This password reset link has already been used." },
             { status: 400 }

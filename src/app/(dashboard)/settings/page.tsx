@@ -475,21 +475,6 @@ export default function SettingsPage() {
                   </button>
                 </form>
               </div>
-
-              {/* Two-Factor Auth */}
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                <div className="p-4 border-b border-slate-200 bg-slate-50 flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-slate-700" />
-                  <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Two-Factor Authentication</h4>
-                </div>
-                <div className="p-6 flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-semibold text-slate-900">Enable 2FA</p>
-                    <p className="text-xs text-slate-500 mt-0.5">Login ke waqt extra security layer add karein.</p>
-                  </div>
-                  <Toggle enabled={twoFA} onChange={setTwoFA} />
-                </div>
-              </div>
             </div>
           )}
 

@@ -262,8 +262,7 @@ export default function LoginPage() {
               <div>
                 <h3 className="text-sm font-bold text-slate-900">Admin Password Reset</h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Self-service reset is available for System Admin. Finance &amp; Accountant users
-                  receive reset links from Admin.
+                  Enter your Admin email address to receive a password reset link.
                 </p>
               </div>
               <button

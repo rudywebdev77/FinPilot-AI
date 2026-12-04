@@ -85,17 +85,13 @@ export async function sendPasswordResetEmail({
       <div style="background: #ffffff; padding: 24px 20px; border-radius: 0 0 10px 10px; border: 1px solid #e2e8f0; border-top: none;">
         <p style="margin: 0 0 12px; font-size: 14px; color: #1e293b;">Hello <strong>${userName}</strong>,</p>
         <p style="margin: 0 0 16px; font-size: 13px; color: #475569; line-height: 1.6;">
-          A password reset link was requested for your <strong>${userRole}</strong> account (${initiatedBy}). Click the button below to set a new password. This link expires in <strong>15 minutes</strong>.
+          A password reset link was requested for your <strong>${userRole}</strong> account (${initiatedBy}). Click the button below to set a new password. This link expires in <strong>2 hours</strong>.
         </p>
         <div style="text-align: center; margin: 24px 0;">
           <a href="${resetUrl}" style="display: inline-block; padding: 12px 24px; background: #0f172a; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 600; border-radius: 8px;">
             Reset Password
           </a>
         </div>
-        <p style="margin: 0 0 8px; font-size: 11px; color: #64748b;">
-          If the button doesn't work, copy and paste this link into your browser:
-        </p>
-        <p style="margin: 0 0 16px; font-size: 11px; color: #4f46e5; word-break: break-all;">${resetUrl}</p>
         <p style="margin: 0; font-size: 11px; color: #94a3b8; border-top: 1px solid #f1f5f9; padding-top: 12px;">
           If you did not expect this email, you can safely ignore it.
         </p>

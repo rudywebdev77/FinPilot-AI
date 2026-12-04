@@ -32,12 +32,12 @@ export interface ResetTokenPayload {
 }
 
 export function signResetToken(payload: Omit<ResetTokenPayload, "type">): string {
-  return jwt.sign({ ...payload, type: "password_reset" }, JWT_SECRET, { expiresIn: "15m" });
+  return jwt.sign({ ...payload, type: "password_reset" }, JWT_SECRET, { expiresIn: "2h" });
 }
 
 export function verifyResetToken(token: string): ResetTokenPayload | null {
   try {
-    const decoded = jwt.verify(token, JWT_SECRET) as ResetTokenPayload;
+    const decoded = jwt.verify(token.trim(), JWT_SECRET, { clockTolerance: 60 }) as ResetTokenPayload;
     if (decoded?.type !== "password_reset") return null;
     return decoded;
   } catch {
