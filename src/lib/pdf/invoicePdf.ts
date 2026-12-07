@@ -1,4 +1,4 @@
-import { IInvoice } from "@/types";
+import { IInvoice, IPurchaseOrder } from "@/types";
 import { formatCurrency, formatDate, getRoleDisplayName } from "@/lib/utils";
 
 function sanitizePdfText(input: unknown): string {
@@ -167,6 +167,11 @@ export function downloadInvoicePdf(invoice: IInvoice): void {
     [0.45, 0.5, 0.6]
   );
 
+  const safeNum = String(invoice.invoiceNumber || invoice._id || "invoice").replace(/[^a-zA-Z0-9-_]/g, "_");
+  triggerPdfDownload(cmds, `Invoice-${safeNum}.pdf`);
+}
+
+function triggerPdfDownload(cmds: string[], filename: string): void {
   const streamContent = cmds.join("\n");
 
   const objects: string[] = [
@@ -196,11 +201,127 @@ export function downloadInvoicePdf(invoice: IInvoice): void {
   const blob = new Blob([pdf], { type: "application/pdf" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
-  const safeNum = String(invoice.invoiceNumber || invoice._id || "invoice").replace(/[^a-zA-Z0-9-_]/g, "_");
   link.href = url;
-  link.download = `Invoice-${safeNum}.pdf`;
+  link.download = filename;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/**
+ * Generates a clean PDF 1.4 document for a Purchase Order and triggers download.
+ */
+export function downloadPurchaseOrderPdf(po: IPurchaseOrder): void {
+  const cmds: string[] = [];
+
+  const drawText = (
+    x: number,
+    y: number,
+    text: string,
+    size = 10,
+    bold = false,
+    rgb: [number, number, number] = [0.06, 0.09, 0.16]
+  ) => {
+    const font = bold ? "/F2" : "/F1";
+    cmds.push(
+      `BT ${font} ${size} Tf ${rgb[0]} ${rgb[1]} ${rgb[2]} rg 1 0 0 1 ${x} ${y} Tm (${sanitizePdfText(
+        text
+      )}) Tj ET`
+    );
+  };
+
+  const drawRect = (
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    fillRgb?: [number, number, number],
+    strokeRgb?: [number, number, number]
+  ) => {
+    if (fillRgb && strokeRgb) {
+      cmds.push(
+        `${fillRgb[0]} ${fillRgb[1]} ${fillRgb[2]} rg ${strokeRgb[0]} ${strokeRgb[1]} ${strokeRgb[2]} RG 0.8 w ${x} ${y} ${w} ${h} re B`
+      );
+    } else if (fillRgb) {
+      cmds.push(`${fillRgb[0]} ${fillRgb[1]} ${fillRgb[2]} rg ${x} ${y} ${w} ${h} re f`);
+    } else if (strokeRgb) {
+      cmds.push(`${strokeRgb[0]} ${strokeRgb[1]} ${strokeRgb[2]} RG 0.8 w ${x} ${y} ${w} ${h} re S`);
+    }
+  };
+
+  const drawLine = (x1: number, y1: number, x2: number, y2: number, rgb: [number, number, number] = [0.89, 0.91, 0.94]) => {
+    cmds.push(`${rgb[0]} ${rgb[1]} ${rgb[2]} RG 0.7 w ${x1} ${y1} m ${x2} ${y2} l S`);
+  };
+
+  drawRect(0, 712, 612, 80, [0.06, 0.09, 0.16]);
+  drawText(40, 756, "FinPilot AI", 18, true, [1, 1, 1]);
+  drawText(40, 736, "Authorized Purchase Order Record", 9, false, [0.64, 0.72, 0.82]);
+
+  const statusLabel = String(po.status || "open").replace(/_/g, " ").toUpperCase();
+  drawText(410, 756, `PO #${po.poNumber || "N/A"}`, 13, true, [0.2, 0.83, 0.6]);
+  drawText(410, 736, `Status: ${statusLabel}`, 9.5, true, [1, 1, 1]);
+
+  drawRect(40, 616, 532, 74, [0.98, 0.99, 1], [0.88, 0.91, 0.95]);
+  drawText(54, 670, "PURCHASE ORDER OVERVIEW", 9, true, [0.39, 0.45, 0.55]);
+
+  drawText(54, 650, "Vendor:", 9, false, [0.45, 0.5, 0.6]);
+  drawText(54, 634, truncateText(po.vendorName || "N/A", 32), 10, true);
+
+  drawText(260, 650, "Order Date:", 9, false, [0.45, 0.5, 0.6]);
+  drawText(260, 634, formatDate(po.orderDate), 10, true);
+
+  drawText(380, 650, "Currency:", 9, false, [0.45, 0.5, 0.6]);
+  drawText(380, 634, po.currency || "USD", 10, true);
+
+  drawText(465, 650, "Total Authorized:", 9, false, [0.45, 0.5, 0.6]);
+  drawText(465, 634, formatCurrency(po.totalAmount || 0), 10.5, true, [0.02, 0.59, 0.41]);
+
+  let y = 584;
+  drawText(40, y, "AUTHORIZED LINE ITEMS", 9.5, true, [0.06, 0.09, 0.16]);
+  y -= 20;
+  drawRect(40, y - 4, 532, 20, [0.95, 0.96, 0.98], [0.88, 0.91, 0.95]);
+  drawText(50, y + 2, "Description", 9, true, [0.28, 0.33, 0.41]);
+  drawText(340, y + 2, "Qty", 9, true, [0.28, 0.33, 0.41]);
+  drawText(405, y + 2, "Unit Price", 9, true, [0.28, 0.33, 0.41]);
+  drawText(495, y + 2, "Amount", 9, true, [0.28, 0.33, 0.41]);
+
+  const items = Array.isArray(po.items) && po.items.length > 0
+    ? po.items
+    : [{ description: "Authorized Purchase Order", quantity: 1, unitPrice: po.totalAmount, amount: po.totalAmount }];
+
+  y -= 20;
+  for (const item of items.slice(0, 14)) {
+    drawText(50, y, truncateText(item.description || "Item", 48), 9.5, false);
+    drawText(340, y, String(item.quantity ?? 1), 9.5, false);
+    drawText(405, y, formatCurrency(item.unitPrice || 0), 9.5, false);
+    drawText(495, y, formatCurrency(item.amount || 0), 9.5, true);
+    drawLine(40, y - 6, 572, y - 6);
+    y -= 22;
+    if (y < 180) break;
+  }
+
+  y = Math.max(y - 12, 150);
+  if (po.notes) {
+    drawRect(40, y - 44, 330, 56, [0.98, 0.99, 1], [0.88, 0.91, 0.95]);
+    drawText(54, y - 6, "NOTES", 9, true, [0.39, 0.45, 0.55]);
+    drawText(54, y - 24, truncateText(po.notes, 56), 9, false);
+  }
+
+  drawRect(384, y - 44, 188, 56, [0.98, 0.99, 1], [0.88, 0.91, 0.95]);
+  drawText(398, y - 8, "TOTAL AUTHORIZED", 9, true, [0.39, 0.45, 0.55]);
+  drawText(398, y - 30, formatCurrency(po.totalAmount || 0), 13, true, [0.02, 0.59, 0.41]);
+
+  drawLine(40, 54, 572, 54);
+  drawText(
+    40,
+    38,
+    `Generated by FinPilot AI on ${new Date().toISOString().split("T")[0]}`,
+    8.5,
+    false,
+    [0.45, 0.5, 0.6]
+  );
+
+  const safeNum = String(po.poNumber || po._id || "po").replace(/[^a-zA-Z0-9-_]/g, "_");
+  triggerPdfDownload(cmds, `PO-${safeNum}.pdf`);
 }

@@ -19,7 +19,9 @@ import {
   Receipt,
   FileCheck2,
   ChevronRight,
+  Download,
 } from "lucide-react";
+import { downloadPurchaseOrderPdf } from "@/lib/pdf/invoicePdf";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { IPurchaseOrder } from "@/types";
 import { useToast } from "@/components/ui/Toast";
@@ -351,19 +353,33 @@ export default function PurchaseOrdersPage() {
                           {po.notes || "—"}
                         </td>
 
-                        {/* Action: Review Button */}
+                        {/* Action: PDF Download & Review Button */}
                         <td className="py-4 px-4 text-right whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectedPO(po);
-                            }}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-navy-900 bg-slate-100 hover:bg-slate-200 rounded-lg border border-slate-200 transition-colors"
-                          >
-                            <Eye className="w-3.5 h-3.5 text-slate-500" />
-                            <span>Review</span>
-                          </button>
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                downloadPurchaseOrderPdf(po);
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 rounded-lg border border-slate-200 transition-colors"
+                              title="Download PO as PDF"
+                            >
+                              <Download className="w-3.5 h-3.5 text-emerald-600" />
+                              <span>PDF</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedPO(po);
+                              }}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-navy-900 bg-slate-100 hover:bg-slate-200 rounded-lg border border-slate-200 transition-colors"
+                            >
+                              <Eye className="w-3.5 h-3.5 text-slate-500" />
+                              <span>Review</span>
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -542,13 +558,23 @@ export default function PurchaseOrdersPage() {
                 <ChevronRight className="w-3.5 h-3.5" />
               </Link>
 
-              <button
-                type="button"
-                onClick={() => setSelectedPO(null)}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold transition-colors"
-              >
-                Close Review
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => downloadPurchaseOrderPdf(selectedPO)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg text-xs font-semibold transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Download PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedPO(null)}
+                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold transition-colors"
+                >
+                  Close Review
+                </button>
+              </div>
             </div>
           </div>
         </div>
