@@ -52,9 +52,12 @@ export async function POST(req: NextRequest) {
     const snapshotAt = new Date().toISOString();
     const pendingInvoices = invoices.filter((i) => i.status === "pending_approval");
     const approvedInvoices = invoices.filter((i) => i.status === "approved");
+    const paidInvoices = invoices.filter((i) => i.status === "paid");
     const totalPayable = invoices
       .filter((i) => ["pending_approval", "approved"].includes(i.status))
       .reduce((sum, i) => sum + (Number(i.totalAmount) || 0), 0);
+    const totalPaid = paidInvoices.reduce((sum, i) => sum + (Number(i.totalAmount) || 0), 0);
+    const totalSpend = totalPayable + totalPaid;
 
     const overdueInvoices = invoices.filter((i) => isInvoiceOverdue(i));
 
@@ -77,6 +80,8 @@ export async function POST(req: NextRequest) {
       snapshotAt,
       totalInvoicesCount: invoices.length,
       totalPayableAmount: totalPayable,
+      totalPaidAmount: totalPaid,
+      totalValidSpendAmount: totalSpend,
       pendingApprovalCount: pendingInvoices.length,
       pendingApprovalInvoices: pendingInvoices.map((i) => ({
         invoiceNumber: i.invoiceNumber,
@@ -133,6 +138,8 @@ export async function POST(req: NextRequest) {
     const snapshotSummary = {
       totalInvoicesCount: invoices.length,
       totalPayableAmount: totalPayable,
+      totalPaidAmount: totalPaid,
+      totalValidSpendAmount: totalSpend,
       pendingApprovalCount: pendingInvoices.length,
       overdueCount: overdueInvoices.length,
       discrepancyCount: discrepancyInvoices.length,
@@ -141,6 +148,8 @@ export async function POST(req: NextRequest) {
 
     let reply = "";
     let sources: string[] = [];
+    let aiMode: "gemini" | "fallback" = "fallback";
+    let aiError = "";
 
     if (getGeminiKey()) {
       try {
@@ -166,30 +175,57 @@ ${JSON.stringify(ledgerContext, null, 2)}`;
           prompt: cleanQuestion,
           temperature: 0.2,
         });
+        aiMode = "gemini";
       } catch (e: any) {
-        console.warn("Gemini assistant call failed, using deterministic grounded engine:", e.message);
+        aiError = e.message || "Gemini request failed";
+        console.warn("Gemini assistant call failed, using deterministic grounded engine:", aiError);
         reply = "";
       }
+    } else {
+      aiError = "GEMINI_API_KEY is not configured on the server";
     }
 
     const q = cleanQuestion.toLowerCase();
 
     if (!reply) {
-      if (q.includes("owe") || q.includes("payable") || q.includes("how much")) {
+      const invMatch = cleanQuestion.match(/\b(INV[-_]?\d+)\b/i);
+      const matchedInv = invMatch
+        ? invoices.find((i) => i.invoiceNumber?.toLowerCase() === invMatch[1].toLowerCase())
+        : null;
+
+      if (matchedInv) {
+        sources = [matchedInv.invoiceNumber];
+        reply =
+          `**Invoice #${matchedInv.invoiceNumber}** (${matchedInv.vendorName}):\n\n` +
+          `- **Amount:** ${formatCurrency(matchedInv.totalAmount)}\n` +
+          `- **Status:** ${String(matchedInv.status || "").replace(/_/g, " ").toUpperCase()}\n` +
+          `- **Due Date:** ${formatDate(matchedInv.dueDate)}` +
+          (matchedInv.poNumber ? `\n- **PO Reference:** ${matchedInv.poNumber}` : "");
+      } else if (q.includes("vendor") || q.includes("supplier") || q.includes("company")) {
+        sources = vendors.slice(0, 10).map((v) => v.name);
+        reply =
+          `We currently have **${vendors.length} vendor(s)** in the system:\n\n` +
+          vendors.map((v) => `- **${v.name}** (${v.status || "active"})`).join("\n");
+      } else if (q.includes("paid") || q.includes("payment") || q.includes("spend") || q.includes("kharch")) {
+        sources = paidInvoices.map((i) => i.invoiceNumber);
+        reply =
+          `Total valid spend is **${formatCurrency(totalSpend)}** (**${formatCurrency(totalPaid)}** paid across ${paidInvoices.length} invoice(s), and **${formatCurrency(totalPayable)}** unpaid payable).\n\n` +
+          paidInvoices
+            .map(
+              (i) =>
+                `- **#${i.invoiceNumber}** (${i.vendorName}): **${formatCurrency(i.totalAmount)}** — PAID`
+            )
+            .join("\n");
+      } else if (q.includes("owe") || q.includes("payable") || q.includes("how much") || q.includes("kitna") || q.includes("total")) {
         const activePayableInvoices = invoices.filter((i) =>
           ["pending_approval", "approved"].includes(i.status)
         );
         sources = activePayableInvoices.map((i) => i.invoiceNumber);
         reply =
-          `According to our live accounting ledger, we currently owe vendors a total of **${formatCurrency(
-            totalPayable
-          )}** across ${activePayableInvoices.length} active invoices.\n\n` +
-          `• **Pending Approval:** ${formatCurrency(
-            pendingInvoices.reduce((s, i) => s + (Number(i.totalAmount) || 0), 0)
-          )} (${pendingInvoices.length} invoices)\n` +
-          `• **Approved for Payment:** ${formatCurrency(
-            approvedInvoices.reduce((s, i) => s + (Number(i.totalAmount) || 0), 0)
-          )} (${approvedInvoices.length} invoices)`;
+          `According to our live accounting ledger:\n\n` +
+          `- **Unpaid Payables:** ${formatCurrency(totalPayable)} (${activePayableInvoices.length} invoices)\n` +
+          `- **Paid Invoices:** ${formatCurrency(totalPaid)} (${paidInvoices.length} invoices)\n` +
+          `- **Total Valid Spend:** ${formatCurrency(totalSpend)}`;
       } else if (q.includes("overdue") || q.includes("past due")) {
         sources = overdueInvoices.map((i) => i.invoiceNumber);
         if (overdueInvoices.length === 0) {
@@ -360,6 +396,8 @@ ${JSON.stringify(ledgerContext, null, 2)}`;
     return NextResponse.json({
       success: true,
       reply,
+      aiMode,
+      ...(aiError ? { aiError } : {}),
       sessionId,
       sessionTitle,
       messageId: savedId,
