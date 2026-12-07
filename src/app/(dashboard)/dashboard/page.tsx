@@ -74,10 +74,10 @@ export default function DashboardPage() {
 
   // Compute live KPIs
   const now = new Date();
-  const activePayableInvoices = invoices.filter((i) =>
-    ["pending_approval", "approved"].includes(i.status)
+  const activeSpendInvoices = invoices.filter((i) =>
+    ["pending_approval", "approved", "paid"].includes(i.status)
   );
-  const totalPayable = activePayableInvoices.reduce(
+  const totalPayable = activeSpendInvoices.reduce(
     (sum, i) => sum + (Number(i.totalAmount) || 0),
     0
   );
@@ -119,7 +119,7 @@ export default function DashboardPage() {
 
   const recentInvoices = invoices.slice(0, 5);
 
-  const chartData = computeSpendingTrend(activePayableInvoices, timeframe);
+  const chartData = computeSpendingTrend(activeSpendInvoices, timeframe);
 
   const timeframeMeta: Record<string, { title: string; subtitle: string }> = {
     today: {
@@ -169,7 +169,7 @@ export default function DashboardPage() {
                 {formatCurrency(totalPayable)}
               </p>
               <p className="text-[11px] text-slate-600 font-medium mt-1 min-h-[1rem] leading-4 truncate">
-                Across active payables
+                Across active &amp; paid invoices
               </p>
             </div>
           </Link>
