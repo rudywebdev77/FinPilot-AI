@@ -60,18 +60,27 @@ Total: $850.00`;
         if (lowerName.endsWith(".pdf")) mimeType = "application/pdf";
         else if (lowerName.endsWith(".png")) mimeType = "image/png";
         else if (lowerName.endsWith(".jpg") || lowerName.endsWith(".jpeg")) mimeType = "image/jpeg";
-        else if (lowerName.endsWith(".webp")) mimeType = "image/webp";
-        else if (lowerName.endsWith(".gif")) mimeType = "image/gif";
       }
 
-      if (mimeType === "application/pdf" || mimeType.startsWith("image/")) {
-        inlineData = {
-          mimeType,
-          data: buffer.toString("base64"),
-        };
-      } else {
-        extractedText = buffer.toString("utf-8").trim();
+      const isAllowedType =
+        mimeType === "application/pdf" ||
+        mimeType === "image/png" ||
+        mimeType === "image/jpeg";
+
+      if (!isAllowedType) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Unsupported file format. Only PDF, PNG, and JPG files are allowed.",
+          },
+          { status: 400 }
+        );
       }
+
+      inlineData = {
+        mimeType,
+        data: buffer.toString("base64"),
+      };
     }
 
     // Step 1: Run AI Extraction

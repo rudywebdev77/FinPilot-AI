@@ -104,6 +104,27 @@ export default function UploadInvoicePage() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const selected = e.target.files[0];
+      const lowerName = selected.name.toLowerCase();
+      const allowedExt =
+        lowerName.endsWith(".pdf") ||
+        lowerName.endsWith(".png") ||
+        lowerName.endsWith(".jpg") ||
+        lowerName.endsWith(".jpeg");
+      const allowedMime =
+        !selected.type ||
+        selected.type === "application/pdf" ||
+        selected.type === "image/png" ||
+        selected.type === "image/jpeg";
+
+      if (!allowedExt || !allowedMime) {
+        e.target.value = "";
+        toast.error(
+          "Unsupported File",
+          "Only PDF, PNG, and JPG invoice files are supported."
+        );
+        return;
+      }
+
       setFile(selected);
       handleRunExtraction(undefined, selected);
     }
