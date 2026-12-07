@@ -10,20 +10,9 @@ export async function GET(req: NextRequest) {
   const authPayload = getAuthUser(req);
 
   if (!authPayload) {
-    // If no session exists, default to accountant for seamless demo onboarding
-    const defaultUser = mockStore.users.find((u) => u.role === "accountant") || mockStore.users[0];
     return NextResponse.json({
       authenticated: false,
-      user: defaultUser
-        ? {
-            id: defaultUser._id,
-            name: defaultUser.name,
-            email: defaultUser.email,
-            role: defaultUser.role,
-            department: defaultUser.department,
-            avatar: defaultUser.avatar,
-          }
-        : null,
+      user: null,
     });
   }
 

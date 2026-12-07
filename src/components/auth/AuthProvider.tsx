@@ -47,8 +47,10 @@ export function AuthProvider({
       const res = await fetch("/api/auth/me");
       if (res.ok) {
         const data = await res.json();
-        if (data.user) {
+        if (data.authenticated && data.user) {
           setUser(data.user);
+        } else {
+          setUser(null);
         }
       }
     } catch (err) {
