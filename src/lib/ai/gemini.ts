@@ -1,6 +1,3 @@
-// Gemini helper (REST API, koi extra package install nahi karna).
-// Key: GEMINI_API_KEY  |  Model (optional): GEMINI_MODEL
-
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 
 export function getGeminiKey(): string | null {
