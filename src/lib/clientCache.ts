@@ -4,7 +4,7 @@ const clientCache = new Map<string, { data: any; timestamp: number }>();
 export async function fetchWithClientCache<T = any>(
   url: string,
   options?: RequestInit,
-  ttlMs = 60000
+  ttlMs = 5000
 ): Promise<T> {
   // Only cache GET requests without custom non-cache headers
   const isGet = !options || !options.method || options.method.toUpperCase() === "GET";

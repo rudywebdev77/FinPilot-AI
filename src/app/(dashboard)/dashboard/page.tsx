@@ -81,6 +81,12 @@ export default function DashboardPage() {
     (sum, i) => sum + (Number(i.totalAmount) || 0),
     0
   );
+  const unpaidPayable = invoices
+    .filter((i) => ["pending_approval", "approved"].includes(i.status))
+    .reduce((sum, i) => sum + (Number(i.totalAmount) || 0), 0);
+  const paidSpend = invoices
+    .filter((i) => i.status === "paid")
+    .reduce((sum, i) => sum + (Number(i.totalAmount) || 0), 0);
 
   const pendingApprovals = invoices.filter((i) => i.status === "pending_approval");
   const overdueInvoices = invoices.filter((i) => isInvoiceOverdue(i));
@@ -159,7 +165,7 @@ export default function DashboardPage() {
             className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-slate-300 transition-all duration-200 flex flex-col justify-between cursor-pointer group"
           >
             <div className="flex items-center justify-between gap-2 text-slate-600 mb-2">
-              <span className="text-xs font-semibold truncate min-w-0">Total Payables</span>
+              <span className="text-xs font-semibold truncate min-w-0">Total Spend &amp; Payables</span>
               <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 group-hover:bg-emerald-100 flex-shrink-0">
                 <DollarSign className="w-4 h-4" />
               </div>
@@ -169,7 +175,7 @@ export default function DashboardPage() {
                 {formatCurrency(totalPayable)}
               </p>
               <p className="text-[11px] text-slate-600 font-medium mt-1 min-h-[1rem] leading-4 truncate">
-                Across active &amp; paid invoices
+                Unpaid: {formatCurrency(unpaidPayable)} • Paid: {formatCurrency(paidSpend)}
               </p>
             </div>
           </Link>

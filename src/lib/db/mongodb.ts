@@ -28,7 +28,7 @@ export async function isMongoAvailable(): Promise<boolean> {
         isConnected = false;
         return false;
       }
-      if (MONGODB_URI.startsWith("mongodb+srv://")) {
+      if (MONGODB_URI.startsWith("mongodb+srv://") && process.platform === "win32") {
         try {
           dns.setServers(["8.8.8.8", "1.1.1.1"]);
         } catch {
