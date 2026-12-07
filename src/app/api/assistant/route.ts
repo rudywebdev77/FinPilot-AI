@@ -193,6 +193,19 @@ ${JSON.stringify(ledgerContext, null, 2)}`;
         ? invoices.find((i) => i.invoiceNumber?.toLowerCase() === invMatch[1].toLowerCase())
         : null;
 
+      const poMatch = cleanQuestion.match(/\b(PO[-_A-Z0-9]{3,})\b/i);
+      const matchedPoNum = poMatch ? poMatch[1] : null;
+      const matchedPo = matchedPoNum
+        ? purchaseOrders.find((p) => p.poNumber?.toLowerCase() === matchedPoNum.toLowerCase())
+        : null;
+      const linkedPoInvoices = matchedPoNum
+        ? invoices.filter((i) => i.poNumber?.toLowerCase() === matchedPoNum.toLowerCase())
+        : [];
+
+      const isGreeting = /^(hi|hello|hey|salam|assalam[\w\s]*|aoa|good\s+(morning|afternoon|evening))[\s!?.]*$/i.test(
+        cleanQuestion
+      );
+
       if (matchedInv) {
         sources = [matchedInv.invoiceNumber];
         reply =
@@ -201,6 +214,40 @@ ${JSON.stringify(ledgerContext, null, 2)}`;
           `- **Status:** ${String(matchedInv.status || "").replace(/_/g, " ").toUpperCase()}\n` +
           `- **Due Date:** ${formatDate(matchedInv.dueDate)}` +
           (matchedInv.poNumber ? `\n- **PO Reference:** ${matchedInv.poNumber}` : "");
+      } else if (matchedPoNum) {
+        if (!matchedPo && linkedPoInvoices.length === 0) {
+          reply = `Purchase Order **${matchedPoNum.toUpperCase()}** was not found in the database. Please check the PO number and try again.`;
+        } else {
+          sources = [
+            ...(matchedPo ? [matchedPo.poNumber] : []),
+            ...linkedPoInvoices.map((i) => i.invoiceNumber),
+          ];
+          const poHeader = matchedPo
+            ? `**Purchase Order #${matchedPo.poNumber}** (${matchedPo.vendorName}):\n\n` +
+              `- **PO Amount:** ${formatCurrency(matchedPo.totalAmount)}\n` +
+              `- **PO Status:** ${String(matchedPo.status || "open").replace(/_/g, " ").toUpperCase()}`
+            : `**Purchase Order #${matchedPoNum.toUpperCase()}**:`;
+          const linkedSection =
+            linkedPoInvoices.length > 0
+              ? `\n\n**Linked Invoice(s):**\n` +
+                linkedPoInvoices
+                  .map(
+                    (i) =>
+                      `- **#${i.invoiceNumber}** (${i.vendorName}): **${formatCurrency(
+                        i.totalAmount
+                      )}** — ${String(i.status || "").replace(/_/g, " ").toUpperCase()}`
+                  )
+                  .join("\n")
+              : `\n- **Linked Invoices:** None`;
+          reply = poHeader + linkedSection;
+        }
+      } else if (isGreeting) {
+        reply =
+          `Hello ${userName}! I'm **FinPilot AI Financial Assistant**.\n\n` +
+          `Ask me anything about your accounts payable ledger, such as:\n` +
+          `- Specific invoices or POs (e.g. *INV-8821* or *PO-2024-003*)\n` +
+          `- Total spend, paid invoices, or pending approvals\n` +
+          `- Overdue invoices, PO discrepancies, or vendor summaries`;
       } else if (q.includes("vendor") || q.includes("supplier") || q.includes("company")) {
         sources = vendors.slice(0, 10).map((v) => v.name);
         reply =
@@ -305,16 +352,28 @@ ${JSON.stringify(ledgerContext, null, 2)}`;
               )
               .join("\n");
         }
-      } else {
+      } else if (
+        q.includes("summary") ||
+        q.includes("snapshot") ||
+        q.includes("overview") ||
+        q.includes("invoice") ||
+        q.includes("report") ||
+        q.includes("dashboard") ||
+        q.includes("status") ||
+        q.includes("po")
+      ) {
         sources = invoices.slice(0, 10).map((i) => i.invoiceNumber);
         reply =
           `Here is our current financial snapshot based on live database records:\n\n` +
-          `• **Total Payables:** ${formatCurrency(totalPayable)}\n` +
-          `• **Invoices Waiting for Approval:** ${pendingInvoices.length}\n` +
-          `• **Overdue Invoices:** ${overdueInvoices.length}\n` +
-          `• **PO Discrepancies:** ${discrepancyInvoices.length}\n` +
-          `• **Duplicate Flags:** ${duplicateInvoices.length}\n\n` +
-          `Ask me for specific details like *"Which invoices are overdue?"* or *"Show invoices with PO discrepancies"*!`;
+          `- **Total Valid Spend:** ${formatCurrency(totalSpend)} (**Paid:** ${formatCurrency(totalPaid)}, **Unpaid:** ${formatCurrency(totalPayable)})\n` +
+          `- **Invoices Waiting for Approval:** ${pendingInvoices.length}\n` +
+          `- **Overdue Invoices:** ${overdueInvoices.length}\n` +
+          `- **PO Discrepancies:** ${discrepancyInvoices.length}\n` +
+          `- **Duplicate Flags:** ${duplicateInvoices.length}\n\n` +
+          `Ask me for specific details like *"PO-2024-003"*, *"INV-8821"*, or *"Which vendors are active?"*!`;
+      } else {
+        reply =
+          `I can only help with **Accounts Payable & Finance** questions (invoices, purchase orders like **PO-2024-003**, vendors, approvals, and spend). Please ask a question related to your FinPilot ledger.`;
       }
     } else {
       // Extract referenced invoice/PO numbers from the AI reply
