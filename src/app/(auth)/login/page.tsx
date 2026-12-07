@@ -79,11 +79,21 @@ export default function LoginPage() {
       </div>
 
       <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10 text-center">
-        <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-emerald-500 via-indigo-500 to-blue-500 shadow-xl shadow-emerald-500/20 mb-4">
-          <Sparkles className="w-8 h-8 text-white" />
+        <div className="flex justify-center mb-4">
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-emerald-500 via-indigo-500 to-blue-500 shadow-xl shadow-emerald-500/20">
+            <Sparkles className="w-8 h-8 text-white" />
+          </div>
         </div>
-        <h2 className="text-3xl font-extrabold text-white tracking-tight">
-          FinPilot <span className="text-emerald-400">AI</span>
+        <h2 className="inline-flex items-center justify-center gap-2.5 text-3xl font-extrabold tracking-tight leading-none">
+          <span>
+            <span className="text-white">Fin</span>
+            <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-indigo-400 bg-clip-text text-transparent">
+              Pilot
+            </span>
+          </span>
+          <span className="text-xs font-bold tracking-wider uppercase px-2.5 py-1 rounded-md bg-gradient-to-r from-emerald-500/20 to-indigo-500/20 text-emerald-300 border border-emerald-400/30 shadow-xs">
+            AI
+          </span>
         </h2>
         <p className="mt-2 text-sm text-slate-400">
           Sign In to Access Your Accounts Payable Workspace
