@@ -36,12 +36,16 @@ export async function GET(req: NextRequest) {
       });
     }
 
+    const spendInvoices = invoices.filter((i) =>
+      ["pending_approval", "approved", "paid"].includes(i.status)
+    );
+
     const vendorPayablesMap: Record<
       string,
       { totalAmount: number; invoiceCount: number; pendingCount: number }
     > = {};
 
-    for (const inv of invoices) {
+    for (const inv of spendInvoices) {
       const vName = inv.vendorName || "Unknown";
       if (!vendorPayablesMap[vName]) {
         vendorPayablesMap[vName] = { totalAmount: 0, invoiceCount: 0, pendingCount: 0 };
@@ -60,8 +64,8 @@ export async function GET(req: NextRequest) {
       }))
       .sort((a, b) => b.totalAmount - a.totalAmount);
 
-    const totalTax = invoices.reduce((sum, i) => sum + (Number(i.taxAmount) || 0), 0);
-    const totalSubtotal = invoices.reduce((sum, i) => sum + (Number(i.subtotal) || 0), 0);
+    const totalTax = spendInvoices.reduce((sum, i) => sum + (Number(i.taxAmount) || 0), 0);
+    const totalSubtotal = spendInvoices.reduce((sum, i) => sum + (Number(i.subtotal) || 0), 0);
     const effectiveTaxRate = totalSubtotal > 0 ? (totalTax / totalSubtotal) * 100 : 0;
 
     const statusCounts = invoices.reduce((acc: Record<string, number>, i) => {
@@ -77,7 +81,7 @@ export async function GET(req: NextRequest) {
       }))
       .sort((a, b) => b.daysOverdue - a.daysOverdue);
 
-    const monthlyTrend = computeSpendingTrend(invoices, "monthly").map((pt) => ({
+    const monthlyTrend = computeSpendingTrend(spendInvoices, "monthly").map((pt) => ({
       month: pt.label,
       spending: pt.spend,
       invoices: pt.invoices,
@@ -86,7 +90,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       success: true,
       report: {
-        totalSpend: invoices.reduce((s, i) => s + (Number(i.totalAmount) || 0), 0),
+        totalSpend: spendInvoices.reduce((s, i) => s + (Number(i.totalAmount) || 0), 0),
         totalTax,
         effectiveTaxRate: Number(effectiveTaxRate.toFixed(2)),
         vendorPayables,
