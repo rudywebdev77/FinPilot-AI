@@ -12,7 +12,8 @@ export async function GET() {
     try {
       const dbUsers = await User.find({ role: { $in: ["admin", "finance", "accountant"] } })
         .select("-passwordHash")
-        .sort({ createdAt: -1 });
+        .sort({ createdAt: -1 })
+        .lean();
       if (dbUsers && dbUsers.length > 0) {
         return NextResponse.json({ success: true, users: dbUsers });
       }

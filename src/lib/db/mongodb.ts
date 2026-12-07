@@ -5,34 +5,45 @@ const MONGODB_URI =
   process.env.MONGODB_URI ||
   "mongodb+srv://finpilot:finpilot123@cluster0.icao0sk.mongodb.net/finpilot?retryWrites=true&w=majority";
 
-let isConnected = false;
-let hasChecked = false;
-let lastFailedAt = 0;
-let checkPromise: Promise<boolean> | null = null;
+const globalForMongo = globalThis as typeof globalThis & {
+  __finpilotMongo?: {
+    hasChecked: boolean;
+    lastFailedAt: number;
+    checkPromise: Promise<boolean> | null;
+  };
+};
+
+const mongoState =
+  globalForMongo.__finpilotMongo ||
+  (globalForMongo.__finpilotMongo = {
+    hasChecked: false,
+    lastFailedAt: 0,
+    checkPromise: null,
+  });
+
 const FAILURE_COOLDOWN_MS = 30000;
 
 export async function isMongoAvailable(): Promise<boolean> {
-  if (isConnected && mongoose.connection.readyState === 1) {
+  if (mongoose.connection.readyState === 1) {
     return true;
   }
 
   // If URI is empty or default localhost without active mongo, don't stall
   if (!MONGODB_URI || MONGODB_URI.includes("localhost")) {
-    if (hasChecked && !isConnected) return false;
+    if (mongoState.hasChecked) return false;
   }
 
   // Avoid stalling every parallel request when Atlas is unreachable
-  if (lastFailedAt > 0 && Date.now() - lastFailedAt < FAILURE_COOLDOWN_MS) {
+  if (mongoState.lastFailedAt > 0 && Date.now() - mongoState.lastFailedAt < FAILURE_COOLDOWN_MS) {
     return false;
   }
 
-  if (checkPromise) return checkPromise;
+  if (mongoState.checkPromise) return mongoState.checkPromise;
 
-  checkPromise = (async () => {
+  mongoState.checkPromise = (async () => {
     try {
       if (!MONGODB_URI) {
-        hasChecked = true;
-        isConnected = false;
+        mongoState.hasChecked = true;
         return false;
       }
       if (MONGODB_URI.startsWith("mongodb+srv://") && process.platform === "win32") {
@@ -47,23 +58,22 @@ export async function isMongoAvailable(): Promise<boolean> {
         bufferCommands: false,
         maxPoolSize: 10,
         serverSelectionTimeoutMS: isLocal ? 800 : 3500,
+        connectTimeoutMS: isLocal ? 800 : 3500,
       };
       await mongoose.connect(MONGODB_URI, opts);
-      isConnected = mongoose.connection.readyState === 1;
-      hasChecked = true;
-      lastFailedAt = 0;
-      return isConnected;
+      mongoState.hasChecked = true;
+      mongoState.lastFailedAt = 0;
+      return mongoose.connection.readyState === 1;
     } catch {
-      isConnected = false;
-      hasChecked = true;
-      lastFailedAt = Date.now();
+      mongoState.hasChecked = true;
+      mongoState.lastFailedAt = Date.now();
       return false;
     } finally {
-      checkPromise = null;
+      mongoState.checkPromise = null;
     }
   })();
 
-  return checkPromise;
+  return mongoState.checkPromise;
 }
 
 export async function connectToDatabase(): Promise<typeof mongoose | null> {

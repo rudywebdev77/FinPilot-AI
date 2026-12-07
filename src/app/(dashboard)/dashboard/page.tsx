@@ -29,7 +29,7 @@ import {
 } from "@/lib/utils";
 import { IInvoice, IAuditLog } from "@/types";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { fetchWithClientCache } from "@/lib/clientCache";
+import { fetchWithClientCache, getCachedData } from "@/lib/clientCache";
 import { DashboardSkeleton } from "@/components/ui/Skeleton";
 import { computeSpendingTrend, SpendingTimeframe } from "@/lib/analytics/spendingTrend";
 import {
@@ -44,14 +44,26 @@ import {
 
 export default function DashboardPage() {
   const { role } = useAuth();
-  const [invoices, setInvoices] = useState<IInvoice[]>([]);
-  const [activeUsersCount, setActiveUsersCount] = useState<number>(0);
+  const cachedInvoices = getCachedData<{ success: boolean; invoices: IInvoice[] }>("/api/invoices");
+  const cachedUsers =
+    role === "admin"
+      ? getCachedData<{ success: boolean; users: any[] }>("/api/users")
+      : null;
+
+  const [invoices, setInvoices] = useState<IInvoice[]>(
+    cachedInvoices?.success ? cachedInvoices.invoices : []
+  );
+  const [activeUsersCount, setActiveUsersCount] = useState<number>(
+    cachedUsers?.success && Array.isArray(cachedUsers.users) ? cachedUsers.users.length : 0
+  );
   const [auditLogs, setAuditLogs] = useState<IAuditLog[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!cachedInvoices?.success);
   const [timeframe, setTimeframe] = useState<SpendingTimeframe>("monthly");
 
   const fetchDashboardData = async () => {
-    setLoading(true);
+    if (!getCachedData("/api/invoices")) {
+      setLoading(true);
+    }
     try {
       const [invData, usrData] = await Promise.all([
         fetchWithClientCache<{ success: boolean; invoices: IInvoice[] }>("/api/invoices"),

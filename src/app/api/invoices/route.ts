@@ -38,7 +38,9 @@ export async function GET(req: NextRequest) {
           { poNumber: { $regex: search, $options: "i" } },
         ];
       }
-      const invoices = (await Invoice.find(query).sort({ createdAt: -1 })).map(normalizeInvoiceRole);
+      const invoices = (
+        await Invoice.find(query).select("-rawText").sort({ createdAt: -1 }).lean()
+      ).map(normalizeInvoiceRole);
       return NextResponse.json({ success: true, invoices });
     } catch {}
   }
