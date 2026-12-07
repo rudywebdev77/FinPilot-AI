@@ -21,7 +21,7 @@ const ApprovalRuleSchema = new Schema<IApprovalRuleDocument>(
     maxAmount: { type: Number, required: true },
     requiredRole: {
       type: String,
-      enum: ["admin", "accountant", "manager", "finance", "senior_approver"],
+      enum: ["admin", "accountant", "finance"],
       required: true,
     },
     requiresDiscrepancyReview: { type: Boolean, default: false },

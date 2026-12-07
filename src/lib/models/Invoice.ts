@@ -141,7 +141,7 @@ const InvoiceSchema = new Schema<IInvoiceDocument>(
     },
     requiredApprovalRole: {
       type: String,
-      enum: ["admin", "accountant", "manager", "finance", "senior_approver"],
+      enum: ["admin", "accountant", "finance"],
     },
     approvalHistory: [ApprovalHistorySchema],
     uploadedBy: {

@@ -35,15 +35,13 @@ export function formatDate(dateString: string | Date | undefined): string {
 export function getRoleBadgeColor(role: string): string {
   switch (role) {
     case "admin":
+    case "senior_approver":
       return "bg-purple-100 text-purple-800 border-purple-200";
     case "accountant":
       return "bg-blue-100 text-blue-800 border-blue-200";
-    case "manager":
-      return "bg-emerald-100 text-emerald-800 border-emerald-200";
     case "finance":
+    case "manager":
       return "bg-amber-100 text-amber-800 border-amber-200";
-    case "senior_approver":
-      return "bg-rose-100 text-rose-800 border-rose-200";
     default:
       return "bg-slate-100 text-slate-800 border-slate-200";
   }
@@ -52,15 +50,13 @@ export function getRoleBadgeColor(role: string): string {
 export function getRoleDisplayName(role: string): string {
   switch (role) {
     case "admin":
+    case "senior_approver":
       return "System Admin";
     case "accountant":
       return "Staff Accountant";
-    case "manager":
-      return "Department Manager";
     case "finance":
+    case "manager":
       return "Finance Manager";
-    case "senior_approver":
-      return "Senior VP of Finance";
     default:
       return role;
   }

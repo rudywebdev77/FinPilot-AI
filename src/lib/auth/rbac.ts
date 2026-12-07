@@ -66,33 +66,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, {
     canManageUsers: false,
     canViewReports: true,
   },
-  manager: {
-    canUploadInvoices: true,
-    canEditInvoices: false,
-    canCreateVendors: false,
-    canCreatePOs: true,
-    canApproveUnder1k: true,
-    canApprove1kTo5k: false,
-    canApproveAbove5k: false,
-    canApproveDiscrepancies: false,
-    canManageApprovalRules: false,
-    canManageUsers: false,
-    canViewReports: true,
-  },
   finance: {
-    canUploadInvoices: true,
-    canEditInvoices: true,
-    canCreateVendors: true,
-    canCreatePOs: true,
-    canApproveUnder1k: true,
-    canApprove1kTo5k: true,
-    canApproveAbove5k: true,
-    canApproveDiscrepancies: true,
-    canManageApprovalRules: true,
-    canManageUsers: false,
-    canViewReports: true,
-  },
-  senior_approver: {
     canUploadInvoices: true,
     canEditInvoices: true,
     canCreateVendors: true,
@@ -112,28 +86,12 @@ export function canUserApproveInvoice(
   amount: number,
   hasDiscrepancy: boolean
 ): { canApprove: boolean; reason?: string } {
-  // Admin and Finance Manager (or Senior Approver) have full authority to approve/reject
-  if (role === "admin" || role === "finance" || role === "senior_approver") {
+  if (role === "admin" || role === "finance") {
     return { canApprove: true };
   }
 
-  if (role === "accountant") {
-    return {
-      canApprove: false,
-      reason: "Accountants can only upload and extract invoices. Finance Manager authorization is required.",
-    };
-  }
-
-  if (hasDiscrepancy) {
-    return {
-      canApprove: false,
-      reason: "Invoices with PO discrepancies require Finance Manager or Admin authorization.",
-    };
-  }
-
-  if (amount <= 5000) {
-    return { canApprove: true };
-  }
-
-  return { canApprove: false, reason: "Invoices above $5,000 require Finance Manager authorization." };
+  return {
+    canApprove: false,
+    reason: "Accountants can only upload and extract invoices. Finance Manager or System Admin authorization is required.",
+  };
 }

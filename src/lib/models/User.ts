@@ -29,7 +29,7 @@ const UserSchema = new Schema<IUserDocument>(
     passwordHash: { type: String, required: true },
     role: {
       type: String,
-      enum: ["admin", "accountant", "manager", "finance", "senior_approver"],
+      enum: ["admin", "accountant", "finance"],
       default: "accountant",
       required: true,
     },

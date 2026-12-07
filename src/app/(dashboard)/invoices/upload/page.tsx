@@ -31,7 +31,7 @@ export default function UploadInvoicePage() {
   const [extractedData, setExtractedData] = useState<any>(null);
   const [validationResult, setValidationResult] = useState<any>(null);
   const [poMatchResult, setPoMatchResult] = useState<any>(null);
-  const [requiredRole, setRequiredRole] = useState<string>("manager");
+  const [requiredRole, setRequiredRole] = useState<string>("finance");
   const [rawText, setRawText] = useState<string>("");
   const [activeTab, setActiveTab] = useState<"preview" | "raw">("preview");
 
@@ -441,11 +441,9 @@ export default function UploadInvoicePage() {
                         Routing Required
                       </span>
                       <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-white border border-slate-200 text-slate-800 shadow-2xs mt-1 inline-block">
-                        {requiredRole === "senior_approver"
-                          ? "Senior Approver"
-                          : requiredRole === "finance"
-                          ? "Finance Director"
-                          : "Department Manager"}
+                        {requiredRole === "admin" || requiredRole === "senior_approver"
+                          ? "System Admin"
+                          : "Finance Manager"}
                       </span>
                     </div>
                   </div>

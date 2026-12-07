@@ -24,6 +24,7 @@ import {
   formatDate,
   getStatusBadgeClasses,
   getRoleBadgeColor,
+  getRoleDisplayName,
   isInvoiceOverdue,
 } from "@/lib/utils";
 import { IInvoice, IAuditLog } from "@/types";
@@ -564,10 +565,10 @@ export default function DashboardPage() {
                       <td className="py-3.5 px-4">
                         <span
                           className={`text-[10px] font-semibold px-2 py-0.5 rounded border capitalize ${getRoleBadgeColor(
-                            inv.requiredApprovalRole || "manager"
+                            inv.requiredApprovalRole || "finance"
                           )}`}
                         >
-                          {(inv.requiredApprovalRole || "manager").replace("_", " ")}
+                          {getRoleDisplayName(inv.requiredApprovalRole || "finance")}
                         </span>
                       </td>
                       <td className="py-3.5 px-4">

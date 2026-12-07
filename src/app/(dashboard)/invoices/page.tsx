@@ -309,10 +309,10 @@ export default function InvoicesPage() {
                           ) : (
                             <span
                               className={`inline-block text-[10px] font-semibold px-2 py-0.5 rounded border whitespace-nowrap ${getRoleBadgeColor(
-                                inv.requiredApprovalRole || "manager"
+                                inv.requiredApprovalRole || "finance"
                               )}`}
                             >
-                              {getRoleDisplayName(inv.requiredApprovalRole || "manager")}
+                              {getRoleDisplayName(inv.requiredApprovalRole || "finance")}
                             </span>
                           )}
                         </td>

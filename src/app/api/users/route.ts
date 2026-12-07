@@ -10,7 +10,9 @@ export async function GET() {
   const conn = await connectToDatabase();
   if (conn) {
     try {
-      const dbUsers = await User.find().select("-passwordHash").sort({ createdAt: -1 });
+      const dbUsers = await User.find({ role: { $in: ["admin", "finance", "accountant"] } })
+        .select("-passwordHash")
+        .sort({ createdAt: -1 });
       if (dbUsers && dbUsers.length > 0) {
         return NextResponse.json({ success: true, users: dbUsers });
       }

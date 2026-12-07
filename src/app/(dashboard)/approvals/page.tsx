@@ -89,15 +89,13 @@ export default function ApprovalsPage() {
     filterMode === "my_role"
       ? invoices.filter((i) => {
           if (role === "admin" || role === "finance") return true;
-          if (role === "senior_approver") return i.requiredApprovalRole === "senior_approver";
-          if (role === "manager") return i.requiredApprovalRole === "manager";
           return false;
         })
       : invoices;
 
   return (
     <PermissionGuard
-      allowedRoles={["finance", "admin", "senior_approver"]}
+      allowedRoles={["finance", "admin"]}
       fallbackTitle="Approvals Restricted"
       fallbackMessage="Staff Accountants do not have authority to approve or reject invoices. Please switch to Finance Manager to review and approve invoices."
     >
@@ -204,12 +202,7 @@ export default function ApprovalsPage() {
                 ) : (
                   filteredInvoices.map((inv) => {
                     const isOverPO = inv.poMatchResult?.status === "over_po";
-                    const displayRole =
-                      !inv.requiredApprovalRole || inv.requiredApprovalRole === "manager"
-                        ? "finance"
-                        : inv.requiredApprovalRole === "senior_approver"
-                        ? "admin"
-                        : inv.requiredApprovalRole;
+                    const displayRole = inv.requiredApprovalRole || "finance";
                     const isMyRole =
                       role === "admin" ||
                       role === "finance" ||

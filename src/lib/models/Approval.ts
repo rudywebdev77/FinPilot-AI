@@ -22,7 +22,7 @@ const ApprovalSchema = new Schema<IApprovalDocument>(
     approverName: { type: String, required: true },
     approverRole: {
       type: String,
-      enum: ["admin", "accountant", "manager", "finance", "senior_approver"],
+      enum: ["admin", "accountant", "finance"],
       required: true,
     },
     status: {

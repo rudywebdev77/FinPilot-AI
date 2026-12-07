@@ -92,15 +92,9 @@ Total: $850.00`;
     }
 
     // Determine required approval tier
-    let requiredRole = "manager";
-    if (poMatchResult.status === "over_po" || poMatchResult.difference > 0) {
-      requiredRole = "senior_approver"; // Discrepancies escalate to senior
-    } else if (extractedData.totalAmount <= 1000) {
-      requiredRole = "manager";
-    } else if (extractedData.totalAmount <= 5000) {
-      requiredRole = "finance";
-    } else {
-      requiredRole = "senior_approver";
+    let requiredRole = "finance";
+    if (poMatchResult.status === "over_po" || poMatchResult.difference > 0 || extractedData.totalAmount > 5000) {
+      requiredRole = "admin";
     }
 
     return NextResponse.json({

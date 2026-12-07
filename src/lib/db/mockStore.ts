@@ -158,7 +158,7 @@ class MockDatabase {
         difference: invoiceData.totalAmount || 0,
         status: "unmatched",
       },
-      requiredApprovalRole: invoiceData.requiredApprovalRole || "manager",
+      requiredApprovalRole: invoiceData.requiredApprovalRole || "finance",
       approvalHistory: invoiceData.approvalHistory || [],
       uploadedBy: invoiceData.uploadedBy,
       createdAt: new Date().toISOString(),

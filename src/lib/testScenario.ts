@@ -40,29 +40,29 @@ async function verifyEndToEndScenario() {
     throw new Error("PO Discrepancy matching failed!");
   }
 
-  // Step 3: Test Multi-Tier Approval Rules & Discrepancy Escalation
+  // Step 3: Test Role-Based Approval Permissions on Discrepancy Invoice
   console.log("\n🛡️ Step 3: Testing Role-Based Approval Permissions on Discrepancy Invoice...");
-  const managerCheck = canUserApproveInvoice("manager", 5500, true);
-  console.log("Manager Permission to Approve Discrepancy ($5,500):", managerCheck.canApprove ? "Allowed" : `Blocked (${managerCheck.reason})`);
+  const accountantCheck = canUserApproveInvoice("accountant", 5500, true);
+  console.log("Accountant Permission to Approve Discrepancy ($5,500):", accountantCheck.canApprove ? "Allowed" : `Blocked (${accountantCheck.reason})`);
 
   const financeCheck = canUserApproveInvoice("finance", 5500, true);
-  console.log("Finance Permission to Approve Discrepancy ($5,500):", financeCheck.canApprove ? "Allowed" : `Blocked (${financeCheck.reason})`);
+  console.log("Finance Permission to Approve Discrepancy ($5,500):", financeCheck.canApprove ? "Allowed" : "Blocked");
 
-  const seniorCheck = canUserApproveInvoice("senior_approver", 5500, true);
-  console.log("Senior Approver Permission to Approve Discrepancy ($5,500):", seniorCheck.canApprove ? "Allowed" : "Blocked");
+  const adminCheck = canUserApproveInvoice("admin", 5500, true);
+  console.log("Admin Permission to Approve Discrepancy ($5,500):", adminCheck.canApprove ? "Allowed" : "Blocked");
 
-  if (!managerCheck.canApprove && !financeCheck.canApprove && seniorCheck.canApprove) {
-    console.log("✅ SUCCESS: Discrepancy invoice successfully gated exclusively to Senior Approver / Admin!");
+  if (!accountantCheck.canApprove && financeCheck.canApprove && adminCheck.canApprove) {
+    console.log("✅ SUCCESS: Discrepancy invoice gated to Finance Manager / System Admin!");
   } else {
     throw new Error("RBAC Approval routing test failed!");
   }
 
-  // Step 4: Test Clean Under-1k Approval for Manager
-  console.log("\n💼 Step 4: Testing Clean $850 PO Match for Department Manager...");
-  const managerUnder1k = canUserApproveInvoice("manager", 850, false);
-  console.log("Manager Permission for clean $850 invoice:", managerUnder1k.canApprove ? "Allowed" : "Blocked");
-  if (managerUnder1k.canApprove) {
-    console.log("✅ SUCCESS: Department Manager allowed to approve clean <$1,000 invoice.");
+  // Step 4: Test Clean Under-1k Approval for Finance
+  console.log("\n💼 Step 4: Testing Clean $850 PO Match for Finance Manager...");
+  const financeUnder1k = canUserApproveInvoice("finance", 850, false);
+  console.log("Finance Permission for clean $850 invoice:", financeUnder1k.canApprove ? "Allowed" : "Blocked");
+  if (financeUnder1k.canApprove) {
+    console.log("✅ SUCCESS: Finance Manager allowed to approve clean <$1,000 invoice.");
   }
 
   // Step 5: Test Duplicate Detection

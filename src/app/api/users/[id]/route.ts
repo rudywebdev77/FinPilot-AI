@@ -8,7 +8,7 @@ import { getAuthUser } from "@/lib/auth/rbac";
 import { signToken } from "@/lib/auth/jwt";
 import { UserRole } from "@/types";
 
-const ALLOWED_ROLES: UserRole[] = ["admin", "accountant", "manager", "finance", "senior_approver"];
+const ALLOWED_ROLES: UserRole[] = ["admin", "accountant", "finance"];
 
 export async function PATCH(
   req: NextRequest,

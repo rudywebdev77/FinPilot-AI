@@ -172,7 +172,7 @@ export async function POST(req: NextRequest) {
           action: "requested_review",
           comments:
             poMatchResult.difference > 0
-              ? `Invoice submitted with PO discrepancy: +$${poMatchResult.difference.toFixed(2)}. Escalated to ${getRoleDisplayName("senior_approver")}.`
+              ? `Invoice submitted with PO discrepancy: +$${poMatchResult.difference.toFixed(2)}. Escalated to ${getRoleDisplayName("admin")}.`
               : `Invoice extracted & validated. Routed to ${getRoleDisplayName(requiredApprovalRole)}.`,
           timestamp: new Date().toISOString(),
         },

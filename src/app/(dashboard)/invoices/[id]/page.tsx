@@ -309,7 +309,7 @@ export default function InvoiceDetailPage() {
   const canDelete = role === "admin" && (invoice.status === "draft" || invoice.status === "rejected");
   const canVoid =
     invoice.status === "approved" &&
-    (role === "finance" || role === "admin" || role === "senior_approver");
+    (role === "finance" || role === "admin");
 
   const lastApproval = [...(invoice.approvalHistory || [])]
     .reverse()
@@ -355,9 +355,9 @@ export default function InvoiceDetailPage() {
     })),
     {
       title: "Routed for Approval",
-      subtitle: `System • Assigned to ${getRoleDisplayName(invoice.requiredApprovalRole || "manager")}`,
+      subtitle: `System • Assigned to ${getRoleDisplayName(invoice.requiredApprovalRole || "finance")}`,
       timestamp: invoice.createdAt,
-      details: `Sent for approval to ${getRoleDisplayName(invoice.requiredApprovalRole || "manager")} based on approval routing rules.`,
+      details: `Sent for approval to ${getRoleDisplayName(invoice.requiredApprovalRole || "finance")} based on approval routing rules.`,
       dotColor: "bg-indigo-600",
     },
     ...(invoice.poMatchResult
@@ -582,10 +582,10 @@ export default function InvoiceDetailPage() {
                   </span>
                   <span
                     className={`text-xs font-bold px-3 py-1 rounded-md border shadow-2xs mt-1 inline-block ${getRoleBadgeColor(
-                      invoice.requiredApprovalRole || "manager"
+                      invoice.requiredApprovalRole || "finance"
                     )}`}
                   >
-                    {(invoice.requiredApprovalRole || "manager").replace("_", " ").toUpperCase()}
+                    {getRoleDisplayName(invoice.requiredApprovalRole || "finance").toUpperCase()}
                   </span>
                 </>
               )}
@@ -845,7 +845,7 @@ export default function InvoiceDetailPage() {
                   </div>
                 </div>
               ) : (
-                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
                   <div className="flex items-start gap-2 text-xs text-amber-800">
                     <Lock className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
                     <div>
@@ -855,35 +855,6 @@ export default function InvoiceDetailPage() {
                       </p>
                     </div>
                   </div>
-
-                  {hasDiscrepancy ? (
-                    <button
-                      type="button"
-                      onClick={() => switchRole("senior_approver")}
-                      className="w-full py-2 px-3 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
-                    >
-                      <UserCheck className="w-3.5 h-3.5" />
-                      <span>Switch to Senior Approver to Sign Off</span>
-                    </button>
-                  ) : invoice.totalAmount > 1000 && invoice.totalAmount <= 5000 ? (
-                    <button
-                      type="button"
-                      onClick={() => switchRole("finance")}
-                      className="w-full py-2 px-3 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
-                    >
-                      <UserCheck className="w-3.5 h-3.5" />
-                      <span>Switch to Finance Director</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => switchRole("manager")}
-                      className="w-full py-2 px-3 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
-                    >
-                      <UserCheck className="w-3.5 h-3.5" />
-                      <span>Switch to Department Manager</span>
-                    </button>
-                  )}
                 </div>
               )}
             </div>

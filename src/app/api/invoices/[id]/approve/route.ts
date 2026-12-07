@@ -14,11 +14,11 @@ export async function POST(
   try {
     const { id } = await params;
     const authUser = getAuthUser(req) || {
-      userId: "usr_senior_01",
-      name: "David Montgomery",
-      email: "senior@finpilot.ai",
-      role: "senior_approver" as const,
-      department: "VP of Finance",
+      userId: "usr_admin_01",
+      name: "Alex Vance",
+      email: "admin@finpilot.ai",
+      role: "admin" as const,
+      department: "Executive & Systems",
     };
 
     const { action, comments } = await req.json(); // "approved" | "rejected" | "requested_review" | "voided" | "paid"
@@ -45,7 +45,7 @@ export async function POST(
       (invoice.poMatchResult?.difference && invoice.poMatchResult.difference > 0);
 
     if (action === "paid") {
-      if (!["finance", "admin", "senior_approver"].includes(authUser.role)) {
+      if (!["finance", "admin"].includes(authUser.role)) {
         return NextResponse.json(
           { error: "Only Finance Managers or Administrators can mark an invoice as paid." },
           { status: 403 }
@@ -58,7 +58,7 @@ export async function POST(
         );
       }
     } else if (action === "voided") {
-      if (!["finance", "admin", "senior_approver"].includes(authUser.role)) {
+      if (!["finance", "admin"].includes(authUser.role)) {
         return NextResponse.json(
           { error: "Only Finance Managers or Administrators can void/reverse an approved invoice." },
           { status: 403 }
