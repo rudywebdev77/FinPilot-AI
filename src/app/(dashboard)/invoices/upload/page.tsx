@@ -33,7 +33,6 @@ export default function UploadInvoicePage() {
   const [poMatchResult, setPoMatchResult] = useState<any>(null);
   const [requiredRole, setRequiredRole] = useState<string>("finance");
   const [rawText, setRawText] = useState<string>("");
-  const [activeTab, setActiveTab] = useState<"preview" | "raw">("preview");
 
   // Form state
   const [vendorName, setVendorName] = useState("");
@@ -271,28 +270,12 @@ export default function UploadInvoicePage() {
                     {file?.name || "TechLogix_INV-8821_Discrepancy.pdf"}
                   </span>
                 </div>
-                <div className="flex items-center gap-1 bg-slate-200 p-0.5 rounded-lg text-[11px]">
-                  <button
-                    onClick={() => setActiveTab("preview")}
-                    className={`px-2.5 py-1 rounded-md font-medium transition-all ${
-                      activeTab === "preview" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600"
-                    }`}
-                  >
-                    Doc View
-                  </button>
-                  <button
-                    onClick={() => setActiveTab("raw")}
-                    className={`px-2.5 py-1 rounded-md font-medium transition-all ${
-                      activeTab === "raw" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600"
-                    }`}
-                  >
-                    Raw OCR
-                  </button>
-                </div>
+                <span className="px-2.5 py-1 rounded-lg bg-white text-slate-900 shadow-xs text-[11px] font-medium">
+                  Doc View
+                </span>
               </div>
 
               <div className="p-6 bg-slate-100/50 min-h-[560px] flex flex-col">
-                {activeTab === "preview" ? (
                   <div className="bg-white rounded-xl border border-slate-200 shadow-md p-6 font-mono text-xs text-slate-800 space-y-4 flex-1">
                     <div className="flex items-center justify-between border-b pb-3">
                       <div>
@@ -351,14 +334,6 @@ export default function UploadInvoicePage() {
                       Verified by FinPilot AI Vision Engine
                     </div>
                   </div>
-                ) : (
-                  <textarea
-                    value={rawText}
-                    onChange={(e) => setRawText(e.target.value)}
-                    className="w-full h-full flex-1 p-3 bg-slate-900 text-emerald-400 font-mono text-xs rounded-xl focus:outline-none"
-                    placeholder="Raw OCR text..."
-                  />
-                )}
               </div>
             </div>
 
