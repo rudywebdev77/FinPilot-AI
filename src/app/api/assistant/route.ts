@@ -7,7 +7,7 @@ import { ChatMessage } from "@/lib/models/ChatMessage";
 import { connectToDatabase } from "@/lib/db/mongodb";
 import { getAuthUser } from "@/lib/auth/rbac";
 import { logAudit } from "@/lib/audit/logger";
-import OpenAI from "openai";
+import { callGemini, getGeminiKey } from "@/lib/ai/gemini";
 import { formatCurrency, formatDate, isInvoiceOverdue } from "@/lib/utils";
 import { UserRole } from "@/types";
 
@@ -113,6 +113,21 @@ export async function POST(req: NextRequest) {
         code: v.vendorCode,
         status: v.status,
       })),
+      // Saare invoices ki chhoti list, taake kisi bhi invoice ke baare mein poocha ja sake
+      allInvoices: invoices.slice(0, 100).map((i) => ({
+        invoiceNumber: i.invoiceNumber,
+        vendorName: i.vendorName,
+        amount: i.totalAmount,
+        status: i.status,
+        dueDate: i.dueDate,
+        poNumber: i.poNumber,
+      })),
+      purchaseOrdersSummary: purchaseOrders.slice(0, 50).map((p) => ({
+        poNumber: p.poNumber,
+        vendorName: p.vendorName,
+        amount: p.totalAmount,
+        status: p.status,
+      })),
     };
 
     const snapshotSummary = {
@@ -127,34 +142,33 @@ export async function POST(req: NextRequest) {
     let reply = "";
     let sources: string[] = [];
 
-    const apiKey = process.env.OPENAI_API_KEY;
-    if (apiKey && apiKey.trim() !== "" && !apiKey.startsWith("sk-placeholder")) {
+    if (getGeminiKey()) {
       try {
-        const openai = new OpenAI({ apiKey });
         const systemPrompt = `You are FinPilot AI Financial Assistant, an intelligent accounting copilot.
 You have direct, real-time access to the current accounts payable ledger snapshot.
 Strict rules:
 1. Answers MUST be 100% grounded in the real database snapshot below.
-2. Never invent amounts, dates, or vendor names.
+2. Never invent amounts, dates, or vendor names. If the snapshot does not contain the answer, say so.
 3. Never expose vendor tax IDs, emails, or bank account details.
 4. Be concise, professional, and clear. Format monetary figures in dollars ($).
-5. ${isAccountant ? "Do not disclose executive-only approval override or admin user audit data." : ""}
+5. Use simple formatting only: short lines, "- " for bullet points and **bold** for key figures. No tables, no headings.
+6. ${isAccountant ? "Do not disclose executive-only approval override or admin user audit data." : "The user may see approval routing details."}
+
+7. Only answer questions about invoices, vendors, purchase orders, approvals and payables. For anything unrelated, politely say you can only help with accounts payable questions.
+8. If an invoice, vendor or purchase order the user mentions is not in the snapshot, say it was not found and suggest checking the number or spelling of the name. Never guess.
+9. Reply in the same language the user writes in (English or Roman Urdu).
 
 Database Snapshot (${snapshotAt}):
 ${JSON.stringify(ledgerContext, null, 2)}`;
 
-        const completion = await openai.chat.completions.create({
-          model: "gpt-4o",
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: cleanQuestion },
-          ],
+        reply = await callGemini({
+          system: systemPrompt,
+          prompt: cleanQuestion,
           temperature: 0.2,
         });
-
-        reply = completion.choices[0]?.message?.content || "";
       } catch (e: any) {
-        console.warn("OpenAI assistant call failed, using deterministic grounded engine:", e.message);
+        console.warn("Gemini assistant call failed, using deterministic grounded engine:", e.message);
+        reply = "";
       }
     }
 
@@ -267,7 +281,7 @@ ${JSON.stringify(ledgerContext, null, 2)}`;
           `Ask me for specific details like *"Which invoices are overdue?"* or *"Show invoices with PO discrepancies"*!`;
       }
     } else {
-      // Extract referenced invoice/PO numbers from OpenAI reply
+      // Extract referenced invoice/PO numbers from the AI reply
       const allRefs = [
         ...invoices.map((i) => i.invoiceNumber),
         ...purchaseOrders.map((p) => p.poNumber),
