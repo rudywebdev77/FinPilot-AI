@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import dns from "dns";
 
 const MONGODB_URI =
   process.env.MONGODB_URI ||
@@ -27,10 +28,18 @@ export async function isMongoAvailable(): Promise<boolean> {
         isConnected = false;
         return false;
       }
+      if (MONGODB_URI.startsWith("mongodb+srv://")) {
+        try {
+          dns.setServers(["8.8.8.8", "1.1.1.1"]);
+        } catch {
+          // Ignore if DNS override is not permitted in this runtime
+        }
+      }
+      const isLocal = MONGODB_URI.includes("localhost") || MONGODB_URI.includes("127.0.0.1");
       const opts = {
         bufferCommands: false,
         maxPoolSize: 10,
-        serverSelectionTimeoutMS: 800, // Quick 800ms check instead of 5000ms blocking
+        serverSelectionTimeoutMS: isLocal ? 800 : 10000,
       };
       await mongoose.connect(MONGODB_URI, opts);
       isConnected = mongoose.connection.readyState === 1;
