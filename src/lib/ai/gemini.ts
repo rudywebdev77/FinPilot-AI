@@ -8,6 +8,7 @@ export function getGeminiKey(): string | null {
 interface CallGeminiOptions {
   system?: string;
   prompt: string;
+  inlineData?: { mimeType: string; data: string };
   json?: boolean;
   temperature?: number;
   timeoutMs?: number;
@@ -34,7 +35,15 @@ export async function callGemini(opts: CallGeminiOptions): Promise<string> {
           ...(opts.system
             ? { systemInstruction: { parts: [{ text: opts.system }] } }
             : {}),
-          contents: [{ role: "user", parts: [{ text: opts.prompt }] }],
+          contents: [
+            {
+              role: "user",
+              parts: [
+                ...(opts.inlineData ? [{ inlineData: opts.inlineData }] : []),
+                { text: opts.prompt },
+              ],
+            },
+          ],
           generationConfig: {
             temperature: opts.temperature ?? 0.2,
             ...(opts.json ? { responseMimeType: "application/json" } : {}),

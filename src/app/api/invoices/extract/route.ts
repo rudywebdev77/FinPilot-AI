@@ -12,6 +12,7 @@ export async function POST(req: NextRequest) {
 
     let fileName = file?.name || "invoice.pdf";
     let extractedText = manualText || "";
+    let inlineData: { mimeType: string; data: string } | undefined;
 
     // If a demo template was selected
     if (templateType === "discrepancy_demo" || templateType === "po-2024-001") {
@@ -52,16 +53,29 @@ Subtotal: $850.00
 Tax: $0.00
 Total: $850.00`;
     } else if (file) {
-      // Basic text extraction from file or simulated OCR reading
-      const buffer = await file.arrayBuffer();
-      const stringData = Buffer.from(buffer).toString("utf-8");
-      // If binary or PDF, extract printable strings or use file metadata
-      const printable = stringData.replace(/[^\x20-\x7E\n\r]/g, " ").trim();
-      extractedText = printable.length > 50 ? printable : `Extracted text from uploaded document: ${file.name}. Invoice from Vendor with items and total.`;
+      const buffer = Buffer.from(await file.arrayBuffer());
+      const lowerName = file.name.toLowerCase();
+      let mimeType = (file.type || "").toLowerCase();
+      if (!mimeType || mimeType === "application/octet-stream") {
+        if (lowerName.endsWith(".pdf")) mimeType = "application/pdf";
+        else if (lowerName.endsWith(".png")) mimeType = "image/png";
+        else if (lowerName.endsWith(".jpg") || lowerName.endsWith(".jpeg")) mimeType = "image/jpeg";
+        else if (lowerName.endsWith(".webp")) mimeType = "image/webp";
+        else if (lowerName.endsWith(".gif")) mimeType = "image/gif";
+      }
+
+      if (mimeType === "application/pdf" || mimeType.startsWith("image/")) {
+        inlineData = {
+          mimeType,
+          data: buffer.toString("base64"),
+        };
+      } else {
+        extractedText = buffer.toString("utf-8").trim();
+      }
     }
 
     // Step 1: Run AI Extraction
-    const extractedData = await extractInvoiceWithAI(extractedText, fileName);
+    const extractedData = await extractInvoiceWithAI(extractedText, fileName, inlineData);
 
     // Step 2: Run Deterministic Validation Checks
     const validationResult = await validateInvoiceData({

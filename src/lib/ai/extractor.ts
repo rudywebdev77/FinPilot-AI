@@ -232,16 +232,52 @@ export interface ExtractedInvoiceData {
 
 export async function extractInvoiceWithAI(
   rawText: string,
-  fileName?: string
+  fileName?: string,
+  inlineData?: { mimeType: string; data: string }
 ): Promise<ExtractedInvoiceData> {
   if (getGeminiKey()) {
     try {
-      const prompt = `You are a financial accounting document extraction engine.
+      const prompt = inlineData
+        ? `You are a financial accounting document extraction engine.
+Carefully inspect the attached document ("${fileName || "invoice"}") and extract the actual invoice details.
+STRICT RULES:
+1. Extract ONLY real values visibly present in the document. NEVER invent, guess, or fabricate fake vendor names, invoice numbers, items, or amounts.
+2. If the document is NOT an invoice or has no readable invoice details, set "vendorName": "", "invoiceNumber": "", "totalAmount": 0, "confidenceScore": 0, and explain in "extractionNotes".
+3. Return strictly a valid JSON object matching this schema:
+{
+  "vendorName": string,
+  "vendorTaxId": string (or empty),
+  "vendorEmail": string (or empty),
+  "invoiceNumber": string,
+  "poNumber": string (or empty if not mentioned),
+  "invoiceDate": string (ISO 8601 date, YYYY-MM-DD),
+  "dueDate": string (ISO 8601 date, YYYY-MM-DD),
+  "currency": string (e.g. "USD", "PKR", "EUR"),
+  "paymentTerms": string (e.g. "Net 30", "Net 15"),
+  "items": [
+    {
+      "description": string,
+      "quantity": number,
+      "unitPrice": number,
+      "amount": number
+    }
+  ],
+  "subtotal": number,
+  "taxAmount": number,
+  "totalAmount": number,
+  "confidenceScore": number (0.0 to 1.0),
+  "extractionNotes": string
+}
+Return only JSON.`
+        : `You are a financial accounting document extraction engine.
 Analyze the following invoice text extracted from file "${fileName || "invoice.pdf"}":
 ---
 ${rawText}
 ---
-Extract the invoice details strictly as a valid JSON object matching this schema:
+STRICT RULES:
+1. Extract ONLY real values present in the text. NEVER invent or fabricate fake vendor names, invoice numbers, items, or amounts.
+2. If the text does NOT contain readable invoice details, set "vendorName": "", "invoiceNumber": "", "totalAmount": 0, "confidenceScore": 0, and explain in "extractionNotes".
+3. Extract the invoice details strictly as a valid JSON object matching this schema:
 {
   "vendorName": string,
   "vendorTaxId": string (or empty),
@@ -270,13 +306,25 @@ Return only JSON.`;
 
       const content = await callGemini({
         prompt,
+        inlineData,
         json: true,
         temperature: 0.1,
-        timeoutMs: 30000,
+        timeoutMs: 45000,
       });
 
       const cleaned = content.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
       const parsed = JSON.parse(cleaned);
+
+      if (
+        Number(parsed.confidenceScore) === 0 &&
+        !String(parsed.vendorName || "").trim() &&
+        Number(parsed.totalAmount || 0) === 0
+      ) {
+        throw new Error(
+          parsed.extractionNotes ||
+            "Uploaded document does not contain readable invoice details."
+        );
+      }
 
       return {
         vendorName: parsed.vendorName || "Unknown Vendor",
@@ -292,8 +340,8 @@ Return only JSON.`;
           {
             description: "Services / Goods Rendered",
             quantity: 1,
-            unitPrice: parsed.totalAmount || 100,
-            amount: parsed.totalAmount || 100,
+            unitPrice: Number(parsed.totalAmount) || 0,
+            amount: Number(parsed.totalAmount) || 0,
           },
         ],
         subtotal: Number(parsed.subtotal) || Number(parsed.totalAmount) || 0,
@@ -303,11 +351,20 @@ Return only JSON.`;
         extractionNotes: parsed.extractionNotes || "Extracted via Gemini AI pipeline.",
       };
     } catch (err: any) {
+      if (inlineData) {
+        throw new Error(
+          `Could not extract invoice from uploaded file: ${err.message}`
+        );
+      }
       console.warn("Gemini API call failed, falling back to smart heuristic extractor:", err.message);
     }
+  } else if (inlineData) {
+    throw new Error(
+      "GEMINI_API_KEY is not configured. Cannot read PDF/image invoices without Gemini AI."
+    );
   }
 
-  // Heuristic Smart Fallback Extractor
+  // Heuristic Smart Fallback Extractor (for demo templates / plain text only)
   return extractHeuristicInvoiceData(rawText, fileName);
 }
 
