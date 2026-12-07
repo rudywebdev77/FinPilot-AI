@@ -74,9 +74,13 @@ export default function DashboardPage() {
 
   // Compute live KPIs
   const now = new Date();
-  const totalPayable = invoices
-    .filter((i) => ["pending_approval", "approved"].includes(i.status))
-    .reduce((sum, i) => sum + (Number(i.totalAmount) || 0), 0);
+  const activePayableInvoices = invoices.filter((i) =>
+    ["pending_approval", "approved"].includes(i.status)
+  );
+  const totalPayable = activePayableInvoices.reduce(
+    (sum, i) => sum + (Number(i.totalAmount) || 0),
+    0
+  );
 
   const pendingApprovals = invoices.filter((i) => i.status === "pending_approval");
   const overdueInvoices = invoices.filter((i) => isInvoiceOverdue(i));
@@ -115,7 +119,7 @@ export default function DashboardPage() {
 
   const recentInvoices = invoices.slice(0, 5);
 
-  const chartData = computeSpendingTrend(invoices, timeframe);
+  const chartData = computeSpendingTrend(activePayableInvoices, timeframe);
 
   const timeframeMeta: Record<string, { title: string; subtitle: string }> = {
     today: {
@@ -146,9 +150,8 @@ export default function DashboardPage() {
       <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
         {/* Key Metrics KPI Cards */}
         <div
-          className={`grid grid-cols-2 md:grid-cols-3 ${
-            role === "admin" ? "" : "xl:grid-cols-5"
-          } gap-4 sm:gap-5`}
+          className={`grid grid-cols-2 md:grid-cols-3 ${role === "admin" ? "" : "xl:grid-cols-5"
+            } gap-4 sm:gap-5`}
         >
           {/* Card 1: Total Payables (All roles) */}
           <Link
@@ -348,11 +351,10 @@ export default function DashboardPage() {
                     key={tf}
                     type="button"
                     onClick={() => setTimeframe(tf)}
-                    className={`px-3 py-1 rounded-lg text-xs font-semibold capitalize transition-all duration-150 ${
-                      timeframe === tf
-                        ? "bg-white text-slate-900 shadow-xs"
-                        : "text-slate-500 hover:text-slate-700"
-                    }`}
+                    className={`px-3 py-1 rounded-lg text-xs font-semibold capitalize transition-all duration-150 ${timeframe === tf
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-500 hover:text-slate-700"
+                      }`}
                   >
                     {tf}
                   </button>
@@ -388,8 +390,7 @@ export default function DashboardPage() {
                   />
                   <Tooltip
                     formatter={(value: any, _name: any, item: any) => [
-                      `${formatCurrency(Number(value))} (${item?.payload?.invoices ?? 0} invoice${
-                        item?.payload?.invoices === 1 ? "" : "s"
+                      `${formatCurrency(Number(value))} (${item?.payload?.invoices ?? 0} invoice${item?.payload?.invoices === 1 ? "" : "s"
                       })`,
                       "Spend",
                     ]}
