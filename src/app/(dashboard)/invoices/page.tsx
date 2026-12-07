@@ -34,7 +34,7 @@ export default function InvoicesPage() {
   const { role } = useAuth();
   const { toast } = useToast();
   const [invoices, setInvoices] = useState<IInvoice[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [invoiceToDelete, setInvoiceToDelete] = useState<IInvoice | null>(null);

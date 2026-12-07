@@ -30,6 +30,7 @@ import {
 import { IInvoice, IAuditLog } from "@/types";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { fetchWithClientCache } from "@/lib/clientCache";
+import { DashboardSkeleton } from "@/components/ui/Skeleton";
 import { computeSpendingTrend, SpendingTimeframe } from "@/lib/analytics/spendingTrend";
 import {
   AreaChart,
@@ -46,20 +47,23 @@ export default function DashboardPage() {
   const [invoices, setInvoices] = useState<IInvoice[]>([]);
   const [activeUsersCount, setActiveUsersCount] = useState<number>(0);
   const [auditLogs, setAuditLogs] = useState<IAuditLog[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [timeframe, setTimeframe] = useState<SpendingTimeframe>("monthly");
 
   const fetchDashboardData = async () => {
+    setLoading(true);
     try {
-      const invData = await fetchWithClientCache<{ success: boolean; invoices: IInvoice[] }>("/api/invoices");
+      const [invData, usrData] = await Promise.all([
+        fetchWithClientCache<{ success: boolean; invoices: IInvoice[] }>("/api/invoices"),
+        role === "admin"
+          ? fetchWithClientCache<{ success: boolean; users: any[] }>("/api/users")
+          : Promise.resolve(null),
+      ]);
       if (invData?.success) {
         setInvoices(invData.invoices);
       }
-      if (role === "admin") {
-        const usrData = await fetchWithClientCache<{ success: boolean; users: any[] }>("/api/users");
-        if (usrData?.success && Array.isArray(usrData.users)) {
-          setActiveUsersCount(usrData.users.length);
-        }
+      if (usrData?.success && Array.isArray(usrData.users)) {
+        setActiveUsersCount(usrData.users.length);
       }
     } catch (err) {
       console.error("Dashboard data load error:", err);
@@ -153,6 +157,9 @@ export default function DashboardPage() {
         subtitle="Overview of your invoices, payments, and spending."
       />
 
+      {loading ? (
+        <DashboardSkeleton />
+      ) : (
       <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
         {/* Key Metrics KPI Cards */}
         <div
@@ -601,6 +608,7 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }
