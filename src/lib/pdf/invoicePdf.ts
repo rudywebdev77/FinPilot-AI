@@ -1,0 +1,206 @@
+import { IInvoice } from "@/types";
+import { formatCurrency, formatDate, getRoleDisplayName } from "@/lib/utils";
+
+function sanitizePdfText(input: unknown): string {
+  return String(input ?? "")
+    .replace(/[^\x20-\x7E]/g, " ")
+    .replace(/\\/g, "\\\\")
+    .replace(/\(/g, "\\(")
+    .replace(/\)/g, "\\)");
+}
+
+function truncateText(text: string, maxLen: number): string {
+  if (text.length <= maxLen) return text;
+  return `${text.slice(0, Math.max(0, maxLen - 3))}...`;
+}
+
+/**
+ * Generates a clean, valid PDF 1.4 document for an invoice without external dependencies
+ * and triggers a direct `.pdf` download in the browser.
+ */
+export function downloadInvoicePdf(invoice: IInvoice): void {
+  const cmds: string[] = [];
+
+  const drawText = (
+    x: number,
+    y: number,
+    text: string,
+    size = 10,
+    bold = false,
+    rgb: [number, number, number] = [0.06, 0.09, 0.16]
+  ) => {
+    const font = bold ? "/F2" : "/F1";
+    cmds.push(
+      `BT ${font} ${size} Tf ${rgb[0]} ${rgb[1]} ${rgb[2]} rg 1 0 0 1 ${x} ${y} Tm (${sanitizePdfText(
+        text
+      )}) Tj ET`
+    );
+  };
+
+  const drawRect = (
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    fillRgb?: [number, number, number],
+    strokeRgb?: [number, number, number]
+  ) => {
+    if (fillRgb && strokeRgb) {
+      cmds.push(
+        `${fillRgb[0]} ${fillRgb[1]} ${fillRgb[2]} rg ${strokeRgb[0]} ${strokeRgb[1]} ${strokeRgb[2]} RG 0.8 w ${x} ${y} ${w} ${h} re B`
+      );
+    } else if (fillRgb) {
+      cmds.push(`${fillRgb[0]} ${fillRgb[1]} ${fillRgb[2]} rg ${x} ${y} ${w} ${h} re f`);
+    } else if (strokeRgb) {
+      cmds.push(`${strokeRgb[0]} ${strokeRgb[1]} ${strokeRgb[2]} RG 0.8 w ${x} ${y} ${w} ${h} re S`);
+    }
+  };
+
+  const drawLine = (x1: number, y1: number, x2: number, y2: number, rgb: [number, number, number] = [0.89, 0.91, 0.94]) => {
+    cmds.push(`${rgb[0]} ${rgb[1]} ${rgb[2]} RG 0.7 w ${x1} ${y1} m ${x2} ${y2} l S`);
+  };
+
+  // Top Header Banner (Navy)
+  drawRect(0, 712, 612, 80, [0.06, 0.09, 0.16]);
+  drawText(40, 756, "FinPilot AI", 18, true, [1, 1, 1]);
+  drawText(40, 736, "Autonomous Accounts Payable & Invoice Record", 9, false, [0.64, 0.72, 0.82]);
+
+  const statusLabel = String(invoice.status || "pending").replace(/_/g, " ").toUpperCase();
+  drawText(420, 756, `INVOICE #${invoice.invoiceNumber || "N/A"}`, 13, true, [0.2, 0.83, 0.6]);
+  drawText(420, 736, `Status: ${statusLabel}`, 9.5, true, [1, 1, 1]);
+
+  // Overview Box
+  drawRect(40, 588, 532, 102, [0.98, 0.99, 1], [0.88, 0.91, 0.95]);
+  drawText(54, 670, "INVOICE OVERVIEW", 9, true, [0.39, 0.45, 0.55]);
+
+  drawText(54, 650, "Vendor:", 9, false, [0.45, 0.5, 0.6]);
+  drawText(54, 636, truncateText(invoice.vendorName || "N/A", 32), 10, true);
+
+  drawText(230, 650, "Vendor Tax ID:", 9, false, [0.45, 0.5, 0.6]);
+  drawText(230, 636, invoice.vendorTaxId || "N/A", 10, true);
+
+  drawText(360, 650, "Issue Date:", 9, false, [0.45, 0.5, 0.6]);
+  drawText(360, 636, formatDate(invoice.invoiceDate), 10, true);
+
+  drawText(470, 650, "Due Date:", 9, false, [0.45, 0.5, 0.6]);
+  drawText(470, 636, formatDate(invoice.dueDate), 10, true);
+
+  drawText(54, 614, "Payment Terms:", 9, false, [0.45, 0.5, 0.6]);
+  drawText(54, 600, invoice.paymentTerms || "Net 30", 10, true);
+
+  drawText(230, 614, "Currency:", 9, false, [0.45, 0.5, 0.6]);
+  drawText(230, 600, invoice.currency || "USD", 10, true);
+
+  drawText(360, 614, "PO Reference:", 9, false, [0.45, 0.5, 0.6]);
+  drawText(360, 600, invoice.poNumber || "None", 10, true);
+
+  const uploadedByName =
+    typeof invoice.uploadedBy === "object" && invoice.uploadedBy !== null
+      ? invoice.uploadedBy.name || invoice.uploadedBy.email || "System"
+      : invoice.uploadedBy || "System";
+  drawText(470, 614, "Uploaded By:", 9, false, [0.45, 0.5, 0.6]);
+  drawText(470, 600, truncateText(uploadedByName, 18), 10, true);
+
+  // Line Items Table Header
+  let y = 556;
+  drawText(40, y, "LINE ITEMS", 9.5, true, [0.06, 0.09, 0.16]);
+  y -= 20;
+  drawRect(40, y - 4, 532, 20, [0.95, 0.96, 0.98], [0.88, 0.91, 0.95]);
+  drawText(50, y + 2, "Description", 9, true, [0.28, 0.33, 0.41]);
+  drawText(340, y + 2, "Qty", 9, true, [0.28, 0.33, 0.41]);
+  drawText(405, y + 2, "Unit Price", 9, true, [0.28, 0.33, 0.41]);
+  drawText(495, y + 2, "Amount", 9, true, [0.28, 0.33, 0.41]);
+
+  const items = Array.isArray(invoice.items) && invoice.items.length > 0
+    ? invoice.items
+    : [{ description: "Invoice Total", quantity: 1, unitPrice: invoice.totalAmount, amount: invoice.totalAmount }];
+
+  y -= 20;
+  for (const item of items.slice(0, 14)) {
+    drawText(50, y, truncateText(item.description || "Item", 48), 9.5, false);
+    drawText(340, y, String(item.quantity ?? 1), 9.5, false);
+    drawText(405, y, formatCurrency(item.unitPrice || 0), 9.5, false);
+    drawText(495, y, formatCurrency(item.amount || 0), 9.5, true);
+    drawLine(40, y - 6, 572, y - 6);
+    y -= 22;
+    if (y < 180) break;
+  }
+
+  // Totals Box
+  y = Math.max(y - 10, 150);
+  drawRect(360, y - 54, 212, 66, [0.98, 0.99, 1], [0.88, 0.91, 0.95]);
+  drawText(374, y - 6, "Subtotal:", 9.5, false, [0.39, 0.45, 0.55]);
+  drawText(485, y - 6, formatCurrency(invoice.subtotal ?? invoice.totalAmount), 9.5, true);
+  drawText(374, y - 22, "Tax:", 9.5, false, [0.39, 0.45, 0.55]);
+  drawText(485, y - 22, formatCurrency(invoice.taxAmount || 0), 9.5, true);
+  drawLine(374, y - 30, 558, y - 30, [0.8, 0.84, 0.9]);
+  drawText(374, y - 45, "Total Amount:", 10.5, true, [0.06, 0.09, 0.16]);
+  drawText(485, y - 45, formatCurrency(invoice.totalAmount || 0), 10.5, true, [0.02, 0.59, 0.41]);
+
+  // Approval Summary on Left
+  const lastApproval =
+    invoice.approvalHistory && invoice.approvalHistory.length > 0
+      ? invoice.approvalHistory[invoice.approvalHistory.length - 1]
+      : null;
+  drawRect(40, y - 54, 304, 66, [0.98, 0.99, 1], [0.88, 0.91, 0.95]);
+  drawText(54, y - 6, "APPROVAL STATUS", 9, true, [0.39, 0.45, 0.55]);
+  if (invoice.status === "approved" || invoice.status === "paid") {
+    const approverText = lastApproval
+      ? `${lastApproval.approverName} (${getRoleDisplayName(lastApproval.approverRole)})`
+      : getRoleDisplayName(invoice.requiredApprovalRole || "finance");
+    drawText(54, y - 24, `Approved By: ${truncateText(approverText, 36)}`, 9.5, true, [0.02, 0.47, 0.34]);
+    drawText(54, y - 40, `Status: ${statusLabel}`, 9, false, [0.39, 0.45, 0.55]);
+  } else {
+    const reqRole = getRoleDisplayName(invoice.requiredApprovalRole || "finance");
+    drawText(54, y - 24, `Status: ${statusLabel}`, 9.5, true);
+    drawText(54, y - 40, `Required Approver: ${reqRole}`, 9, false, [0.39, 0.45, 0.55]);
+  }
+
+  // Footer
+  drawLine(40, 54, 572, 54);
+  drawText(
+    40,
+    38,
+    `Generated by FinPilot AI on ${new Date().toISOString().split("T")[0]}`,
+    8.5,
+    false,
+    [0.45, 0.5, 0.6]
+  );
+
+  const streamContent = cmds.join("\n");
+
+  const objects: string[] = [
+    "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+    "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
+    "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>\nendobj\n",
+    "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
+    "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n",
+    `6 0 obj\n<< /Length ${streamContent.length} >>\nstream\n${streamContent}\nendstream\nendobj\n`,
+  ];
+
+  let pdf = "%PDF-1.4\n";
+  const offsets: number[] = [0];
+  for (const obj of objects) {
+    offsets.push(pdf.length);
+    pdf += obj;
+  }
+
+  const xrefStart = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n`;
+  pdf += "0000000000 65535 f \n";
+  for (let i = 1; i <= objects.length; i++) {
+    pdf += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
+  }
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+
+  const blob = new Blob([pdf], { type: "application/pdf" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  const safeNum = String(invoice.invoiceNumber || invoice._id || "invoice").replace(/[^a-zA-Z0-9-_]/g, "_");
+  link.href = url;
+  link.download = `Invoice-${safeNum}.pdf`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

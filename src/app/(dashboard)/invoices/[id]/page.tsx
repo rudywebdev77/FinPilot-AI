@@ -25,7 +25,9 @@ import {
   X,
   AlertCircle,
   RotateCcw,
+  Download,
 } from "lucide-react";
+import { downloadInvoicePdf } from "@/lib/pdf/invoicePdf";
 import {
   formatCurrency,
   formatDate,
@@ -424,33 +426,41 @@ export default function InvoiceDetailPage() {
               {formatCurrency(invoice.totalAmount)}
             </span>
 
-            {(canEdit || canDelete) && (
-              <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
-                {canEdit && (
-                  <button
-                    type="button"
-                    onClick={handleOpenEdit}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-xs transition-colors"
-                    title="Edit invoice details"
-                  >
-                    <Edit3 className="w-3.5 h-3.5 text-slate-500" />
-                    <span>Edit</span>
-                  </button>
-                )}
+            <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
+              <button
+                type="button"
+                onClick={() => downloadInvoicePdf(invoice)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-xs transition-colors"
+                title="Download invoice as PDF"
+              >
+                <Download className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Download PDF</span>
+              </button>
 
-                {canDelete && (
-                  <button
-                    type="button"
-                    onClick={() => setIsDeleteModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold shadow-xs transition-colors"
-                    title="Delete invoice"
-                  >
-                    <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-                    <span>Delete</span>
-                  </button>
-                )}
-              </div>
-            )}
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={handleOpenEdit}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-xs transition-colors"
+                  title="Edit invoice details"
+                >
+                  <Edit3 className="w-3.5 h-3.5 text-slate-500" />
+                  <span>Edit</span>
+                </button>
+              )}
+
+              {canDelete && (
+                <button
+                  type="button"
+                  onClick={() => setIsDeleteModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold shadow-xs transition-colors"
+                  title="Delete invoice"
+                >
+                  <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                  <span>Delete</span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
 

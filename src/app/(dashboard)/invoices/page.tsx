@@ -15,7 +15,9 @@ import {
   ChevronRight,
   ShieldAlert,
   Trash2,
+  Download,
 } from "lucide-react";
+import { downloadInvoicePdf } from "@/lib/pdf/invoicePdf";
 import {
   formatCurrency,
   formatDate,
@@ -348,6 +350,16 @@ export default function InvoicesPage() {
                                   </span>
                                 </button>
                               )}
+
+                            <button
+                              type="button"
+                              onClick={() => downloadInvoicePdf(inv)}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors whitespace-nowrap"
+                              title="Download invoice PDF"
+                            >
+                              <Download className="w-3.5 h-3.5 text-emerald-600" />
+                              <span>PDF</span>
+                            </button>
 
                             <Link
                               href={`/invoices/${inv._id}`}
