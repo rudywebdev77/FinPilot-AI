@@ -423,7 +423,7 @@ export default function InvoiceDetailPage() {
             )}
 
             <span className="text-xl font-extrabold text-slate-900">
-              {formatCurrency(invoice.totalAmount)}
+              {formatCurrency(invoice.totalAmount, invoice.currency)}
             </span>
 
             <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
@@ -680,10 +680,10 @@ export default function InvoiceDetailPage() {
                         <td className="py-3 px-4 font-medium text-slate-900">{it.description}</td>
                         <td className="py-3 px-4 text-right text-slate-600">{it.quantity}</td>
                         <td className="py-3 px-4 text-right text-slate-600">
-                          {formatCurrency(it.unitPrice)}
+                          {formatCurrency(it.unitPrice, invoice.currency)}
                         </td>
                         <td className="py-3 px-4 text-right font-bold text-slate-900">
-                          {formatCurrency(it.amount)}
+                          {formatCurrency(it.amount, invoice.currency)}
                         </td>
                       </tr>
                     ))}
@@ -695,18 +695,18 @@ export default function InvoiceDetailPage() {
                 <div className="w-full sm:w-64 flex justify-between text-slate-600">
                   <span>Subtotal:</span>
                   <span className="font-semibold text-slate-900">
-                    {formatCurrency(invoice.subtotal)}
+                    {formatCurrency(invoice.subtotal, invoice.currency)}
                   </span>
                 </div>
                 <div className="w-full sm:w-64 flex justify-between text-slate-600">
                   <span>Tax:</span>
                   <span className="font-semibold text-slate-900">
-                    {formatCurrency(invoice.taxAmount)}
+                    {formatCurrency(invoice.taxAmount, invoice.currency)}
                   </span>
                 </div>
                 <div className="w-full sm:w-64 flex justify-between font-bold text-sm text-slate-900 border-t border-slate-200 pt-1.5">
                   <span>Total Amount Due:</span>
-                  <span className="text-emerald-700">{formatCurrency(invoice.totalAmount)}</span>
+                  <span className="text-emerald-700">{formatCurrency(invoice.totalAmount, invoice.currency)}</span>
                 </div>
               </div>
             </div>

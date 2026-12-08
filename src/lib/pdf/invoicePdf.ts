@@ -115,12 +115,13 @@ export function downloadInvoicePdf(invoice: IInvoice): void {
     ? invoice.items
     : [{ description: "Invoice Total", quantity: 1, unitPrice: invoice.totalAmount, amount: invoice.totalAmount }];
 
+  const invCurrency = invoice.currency || "USD";
   y -= 20;
   for (const item of items.slice(0, 14)) {
     drawText(50, y, truncateText(item.description || "Item", 48), 9.5, false);
     drawText(340, y, String(item.quantity ?? 1), 9.5, false);
-    drawText(405, y, formatCurrency(item.unitPrice || 0), 9.5, false);
-    drawText(495, y, formatCurrency(item.amount || 0), 9.5, true);
+    drawText(405, y, formatCurrency(item.unitPrice || 0, invCurrency), 9.5, false);
+    drawText(495, y, formatCurrency(item.amount || 0, invCurrency), 9.5, true);
     drawLine(40, y - 6, 572, y - 6);
     y -= 22;
     if (y < 180) break;
@@ -130,12 +131,12 @@ export function downloadInvoicePdf(invoice: IInvoice): void {
   y = Math.max(y - 10, 150);
   drawRect(360, y - 54, 212, 66, [0.98, 0.99, 1], [0.88, 0.91, 0.95]);
   drawText(374, y - 6, "Subtotal:", 9.5, false, [0.39, 0.45, 0.55]);
-  drawText(485, y - 6, formatCurrency(invoice.subtotal ?? invoice.totalAmount), 9.5, true);
+  drawText(485, y - 6, formatCurrency(invoice.subtotal ?? invoice.totalAmount, invCurrency), 9.5, true);
   drawText(374, y - 22, "Tax:", 9.5, false, [0.39, 0.45, 0.55]);
-  drawText(485, y - 22, formatCurrency(invoice.taxAmount || 0), 9.5, true);
+  drawText(485, y - 22, formatCurrency(invoice.taxAmount || 0, invCurrency), 9.5, true);
   drawLine(374, y - 30, 558, y - 30, [0.8, 0.84, 0.9]);
   drawText(374, y - 45, "Total Amount:", 10.5, true, [0.06, 0.09, 0.16]);
-  drawText(485, y - 45, formatCurrency(invoice.totalAmount || 0), 10.5, true, [0.02, 0.59, 0.41]);
+  drawText(485, y - 45, formatCurrency(invoice.totalAmount || 0, invCurrency), 10.5, true, [0.02, 0.59, 0.41]);
 
   // Approval Summary on Left
   const lastApproval =

@@ -302,7 +302,7 @@ export default function InvoicesPage() {
                         </td>
 
                         <td className="py-3 px-4 font-bold text-slate-900 text-sm whitespace-nowrap">
-                          {formatCurrency(inv.totalAmount)}
+                          {formatCurrency(inv.totalAmount, inv.currency)}
                         </td>
 
                         <td className="py-3 px-4 whitespace-nowrap">

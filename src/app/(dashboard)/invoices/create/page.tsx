@@ -500,9 +500,9 @@ export default function CreateInvoicePage() {
                         <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                           Amount
                         </label>
-                        <div className="px-2.5 py-1.5 bg-slate-100 border border-slate-200 rounded-lg font-bold text-slate-900 text-right">
-                          {formatCurrency(item.amount || 0)}
-                        </div>
+                          <div className="px-2.5 py-1.5 bg-slate-100 border border-slate-200 rounded-lg font-bold text-slate-900 text-right">
+                            {formatCurrency(item.amount || 0, currency)}
+                          </div>
                       </div>
                       <div className="col-span-1 flex justify-end">
                         <button
@@ -521,7 +521,9 @@ export default function CreateInvoicePage() {
 
                 <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="w-full sm:w-48 text-xs">
-                    <label className="block font-semibold text-slate-700 mb-1">Tax Amount ($)</label>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      Tax Amount ({currency})
+                    </label>
                     <input
                       type="number"
                       min="0"
@@ -535,17 +537,17 @@ export default function CreateInvoicePage() {
                     <p className="text-slate-500">
                       Subtotal:{" "}
                       <span className="font-semibold text-slate-900">
-                        {formatCurrency(subtotal)}
+                        {formatCurrency(subtotal, currency)}
                       </span>
                     </p>
                     <p className="text-slate-500">
                       Tax:{" "}
                       <span className="font-semibold text-slate-900">
-                        {formatCurrency(taxAmount || 0)}
+                        {formatCurrency(taxAmount || 0, currency)}
                       </span>
                     </p>
                     <p className="text-base font-extrabold text-slate-900">
-                      Total: {formatCurrency(totalAmount)}
+                      Total: {formatCurrency(totalAmount, currency)}
                     </p>
                   </div>
                 </div>
@@ -585,7 +587,7 @@ export default function CreateInvoicePage() {
                   <div className="flex justify-between">
                     <span className="text-slate-500">Total Amount</span>
                     <span className="font-extrabold text-emerald-700">
-                      {formatCurrency(totalAmount)}
+                      {formatCurrency(totalAmount, currency)}
                     </span>
                   </div>
                 </div>
