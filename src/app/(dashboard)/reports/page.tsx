@@ -79,7 +79,7 @@ export default function ReportsPage() {
         { label: "Vendor Name", width: 34, align: "left" },
         { label: "Invoices Recorded", width: 22, align: "center" },
         { label: "Pending Approvals", width: 22, align: "center" },
-        { label: "Aggregate Spend (USD)", width: 28, align: "right" },
+        { label: "Aggregate Spend (USD)", width: 28, align: "center" },
         { label: "Share of AP (%)", width: 22, align: "center" },
       ],
       rows: reportData.vendorPayables.map((v: any) => {
@@ -121,7 +121,7 @@ export default function ReportsPage() {
         { label: "Vendor Name", width: 30, align: "left" },
         { label: "Due Date", width: 18, align: "center" },
         { label: "Days Overdue", width: 16, align: "center" },
-        { label: "Amount Due (USD)", width: 22, align: "right" },
+        { label: "Amount Due (USD)", width: 24, align: "center" },
         { label: "Status", width: 14, align: "center" },
       ],
       rows: reportData.overdueList.map((inv: any) => [
