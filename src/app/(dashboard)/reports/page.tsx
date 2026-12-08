@@ -8,10 +8,14 @@ import {
   Building2,
   Calendar,
   Clock,
+  ChevronDown,
+  FileText,
+  FileSpreadsheet,
 } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { PermissionGuard } from "@/components/auth/PermissionGuard";
 import { ReportsSkeleton } from "@/components/ui/Skeleton";
+import { downloadVendorPayablesPdf, downloadOverdueAuditPdf } from "@/lib/pdf/invoicePdf";
 
 type DateRangePreset = "all" | "this_month" | "last_30" | "custom";
 
@@ -21,6 +25,7 @@ export default function ReportsPage() {
   const [dateRange, setDateRange] = useState<DateRangePreset>("all");
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState("");
+  const [openExportMenu, setOpenExportMenu] = useState<"vendors" | "overdue" | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams();
@@ -246,23 +251,93 @@ export default function ReportsPage() {
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={handleExportVendorsCSV}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors"
-              >
-                <Download className="w-4 h-4" />
-                <span>Export Vendor Payables (CSV)</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleExportOverdueCSV}
-                className="px-4 py-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors"
-              >
-                <Download className="w-4 h-4 text-rose-600" />
-                <span>Export Overdue Audit (CSV)</span>
-              </button>
+            <div className="flex flex-wrap items-center gap-2 relative">
+              {openExportMenu && (
+                <div
+                  className="fixed inset-0 z-10"
+                  onClick={() => setOpenExportMenu(null)}
+                />
+              )}
+
+              <div className="relative z-20">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setOpenExportMenu(openExportMenu === "vendors" ? null : "vendors")
+                  }
+                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Export Vendor Payables</span>
+                  <ChevronDown className="w-3.5 h-3.5 opacity-80" />
+                </button>
+                {openExportMenu === "vendors" && (
+                  <div className="absolute right-0 mt-1.5 w-44 bg-white rounded-xl border border-slate-200 shadow-lg py-1 z-30">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpenExportMenu(null);
+                        downloadVendorPayablesPdf(vendorPayables, totalSpend);
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+                    >
+                      <FileText className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Download PDF</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpenExportMenu(null);
+                        handleExportVendorsCSV();
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+                    >
+                      <FileSpreadsheet className="w-3.5 h-3.5 text-indigo-600" />
+                      <span>Download CSV</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="relative z-20">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setOpenExportMenu(openExportMenu === "overdue" ? null : "overdue")
+                  }
+                  className="px-4 py-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors"
+                >
+                  <Download className="w-4 h-4 text-rose-600" />
+                  <span>Export Overdue Audit</span>
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                </button>
+                {openExportMenu === "overdue" && (
+                  <div className="absolute right-0 mt-1.5 w-44 bg-white rounded-xl border border-slate-200 shadow-lg py-1 z-30">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpenExportMenu(null);
+                        downloadOverdueAuditPdf(overdueList);
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+                    >
+                      <FileText className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Download PDF</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpenExportMenu(null);
+                        handleExportOverdueCSV();
+                      }}
+                      className="w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+                    >
+                      <FileSpreadsheet className="w-3.5 h-3.5 text-rose-600" />
+                      <span>Download CSV</span>
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
