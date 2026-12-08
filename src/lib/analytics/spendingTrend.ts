@@ -95,16 +95,27 @@ export function computeSpendingTrend(
 
     for (const inv of invoices) {
       if (inv.status === "rejected") continue;
-      const d = getValidInvoiceDate(inv);
-      if (!d) continue;
-      const dUtcKey = toUtcDayKey(d);
-      const dLocalKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(
-        2,
-        "0"
-      )}-${String(d.getDate()).padStart(2, "0")}`;
-      if (dUtcKey !== todayKey && dLocalKey !== localTodayKey) continue;
+      const invDate = inv.invoiceDate ? new Date(inv.invoiceDate) : null;
+      const createdDate = inv.createdAt ? new Date(inv.createdAt) : null;
+      const validInvDate = invDate && !isNaN(invDate.getTime()) ? invDate : null;
+      const validCreatedDate = createdDate && !isNaN(createdDate.getTime()) ? createdDate : null;
 
-      const hr = d.getHours();
+      const isToday = (d: Date | null) => {
+        if (!d) return false;
+        const dUtcKey = toUtcDayKey(d);
+        const dLocalKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(
+          2,
+          "0"
+        )}-${String(d.getDate()).padStart(2, "0")}`;
+        return dUtcKey === todayKey || dLocalKey === localTodayKey;
+      };
+
+      const createdToday = isToday(validCreatedDate);
+      const invoicedToday = isToday(validInvDate);
+      if (!createdToday && !invoicedToday) continue;
+
+      const timeRef = createdToday ? validCreatedDate! : validInvDate!;
+      const hr = timeRef.getHours();
       const target = buckets.find((b) => hr >= b.startHour && hr < b.endHour) || buckets[0];
       target.spend += Number(inv.totalAmount) || 0;
       target.invoices += 1;
@@ -226,6 +237,17 @@ export function computeSpendingTrend(
       curr.spend += amount;
       curr.invoices += 1;
       totals.set(y, curr);
+    }
+
+    if (anchorYear - earliestYear > 2 && totals.size > 0) {
+      return [...totals.entries()]
+        .sort(([a], [b]) => a - b)
+        .map(([y, bucket]) => ({
+          key: String(y),
+          label: String(y),
+          spend: Number(bucket.spend.toFixed(2)),
+          invoices: bucket.invoices,
+        }));
     }
 
     const startYear = Math.min(earliestYear, anchorYear - 2);
