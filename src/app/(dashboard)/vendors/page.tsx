@@ -19,7 +19,9 @@ import {
   FileText,
   ShoppingBag,
   ExternalLink,
+  Download,
 } from "lucide-react";
+import { downloadAllVendorsPdf, downloadSingleVendorPdf } from "@/lib/pdf/invoicePdf";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { IVendor, IInvoice, IPurchaseOrder } from "@/types";
 import { useToast } from "@/components/ui/Toast";
@@ -493,6 +495,17 @@ export default function VendorsPage() {
               />
             </div>
 
+            <button
+              type="button"
+              onClick={() => downloadAllVendorsPdf(filtered)}
+              disabled={filtered.length === 0}
+              className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors flex-shrink-0 disabled:opacity-50"
+              title="Download all visible vendors as PDF"
+            >
+              <Download className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Export PDF</span>
+            </button>
+
             {canManageVendors ? (
               <button
                 onClick={handleOpenAdd}
@@ -588,13 +601,31 @@ export default function VendorsPage() {
                         </div>
                       </div>
 
-                      {/* Action Buttons: Edit & Delete (Admin / Finance only) */}
-                      {canManageVendors && (
-                        <div
-                          className="flex items-center gap-1"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <span className="relative group/edit inline-flex" title="Edit vendor">
+                      {/* Action Buttons: PDF Download + Edit & Delete (Admin / Finance only) */}
+                      <div
+                        className="flex items-center gap-1"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <span className="relative group/pdf inline-flex" title="Download Vendor PDF">
+                          <button
+                            type="button"
+                            onClick={() => downloadSingleVendorPdf(v)}
+                            aria-label="Download Vendor PDF"
+                            className="p-2 rounded-lg text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer"
+                          >
+                            <Download className="w-4 h-4" />
+                          </button>
+                          <span
+                            role="tooltip"
+                            className="pointer-events-none opacity-0 group-hover/pdf:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-1.5 z-20 whitespace-nowrap px-2.5 py-1 rounded-md bg-slate-900 text-white text-[11px] font-medium shadow-md"
+                          >
+                            Download PDF
+                          </span>
+                        </span>
+
+                        {canManageVendors && (
+                          <>
+                            <span className="relative group/edit inline-flex" title="Edit vendor">
                             <button
                               type="button"
                               onClick={() => handleOpenEdit(v)}
@@ -648,8 +679,9 @@ export default function VendorsPage() {
                               </span>
                             </span>
                           )}
-                        </div>
-                      )}
+                          </>
+                        )}
+                      </div>
                     </div>
 
                     <h4 className="text-sm font-bold text-slate-900 tracking-tight">{v.name}</h4>
