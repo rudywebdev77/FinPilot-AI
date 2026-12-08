@@ -259,10 +259,6 @@ export default function UploadInvoicePage() {
             <p className="text-xs text-slate-500 mt-1">
               Supports PDF, PNG, JPG files up to 25MB.
             </p>
-            <div className="mt-4 flex items-center justify-center gap-2 text-xs text-slate-400">
-              <span className="inline-block w-2 h-2 rounded-full bg-emerald-500" />
-              <span>Automated OCR & PO 2-Way Matching Engine</span>
-            </div>
           </div>
         )}
 
