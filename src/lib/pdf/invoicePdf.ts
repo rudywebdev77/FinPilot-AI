@@ -565,8 +565,11 @@ export function downloadAllVendorsPdf(vendors: IVendor[]): void {
   drawText(500, y + 3, "Total Spend", 9, true, [0.28, 0.33, 0.41]);
 
   y -= 24;
-  for (const v of vendors.slice(0, 22)) {
+  for (const v of vendors.slice(0, 15)) {
     const isActive = (v.status || "active") === "active";
+    const location = [v.address?.city, v.address?.state, v.address?.country]
+      .filter(Boolean)
+      .join(", ");
     drawText(50, y, truncateText(v.vendorCode || "N/A", 10), 9, true);
     drawText(115, y, truncateText(v.name || "Unknown", 26), 9.5, true);
     drawText(295, y, truncateText(v.taxId || "N/A", 12), 9, false);
@@ -580,8 +583,16 @@ export function downloadAllVendorsPdf(vendors: IVendor[]): void {
       isActive ? [0.02, 0.59, 0.41] : [0.45, 0.5, 0.6]
     );
     drawText(500, y, formatCurrency(v.totalSpend || 0), 9.5, true);
-    drawLine(40, y - 6, 572, y - 6);
-    y -= 24;
+    drawText(
+      115,
+      y - 13,
+      `Email: ${truncateText(v.email || "N/A", 32)}   |   Location: ${truncateText(location || "N/A", 30)}`,
+      8.2,
+      false,
+      [0.39, 0.45, 0.55]
+    );
+    drawLine(40, y - 21, 572, y - 21);
+    y -= 37;
     if (y < 90) break;
   }
 
