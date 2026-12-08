@@ -301,11 +301,37 @@ export default function InvoiceDetailPage() {
   }
 
   const badge = getStatusBadgeClasses(invoice.status);
-  const isOverPO = invoice.poMatchResult?.status === "over_po";
-  const hasDiscrepancy =
-    isOverPO || (invoice.poMatchResult?.difference && invoice.poMatchResult.difference > 0);
+  const hasPoMatch = Boolean(invoice.poMatchResult?.isMatched);
+  const poAmount = Number(invoice.poMatchResult?.poAmount || 0);
+  const poVariance = hasPoMatch
+    ? Number((Number(invoice.totalAmount || 0) - poAmount).toFixed(2))
+    : Number(Number(invoice.poMatchResult?.difference || 0).toFixed(2));
+  const isOverPO = invoice.poMatchResult?.status === "over_po" || (hasPoMatch && poVariance > 0.01);
+  const hasDiscrepancy = isOverPO || poVariance > 0.01;
   const isOverdue = isInvoiceOverdue(invoice);
   const overdueDays = getDaysOverdue(invoice);
+
+  const itemsSum = Number(
+    (invoice.items || [])
+      .reduce((sum, it) => sum + (Number(it.amount) || Number(it.quantity || 0) * Number(it.unitPrice || 0)), 0)
+      .toFixed(2)
+  );
+  const subtotalMatchesItems =
+    (invoice.items || []).length === 0 || Math.abs(itemsSum - Number(invoice.subtotal || 0)) <= 0.1;
+  const totalMatchesFormula =
+    Math.abs(Number(invoice.subtotal || 0) + Number(invoice.taxAmount || 0) - Number(invoice.totalAmount || 0)) <= 0.1;
+  const mathValid =
+    !invoice.validationResult?.checks?.mathMismatch && subtotalMatchesItems && totalMatchesFormula;
+  const fieldsComplete =
+    !invoice.validationResult?.checks?.missingFields &&
+    Boolean(invoice.invoiceNumber) &&
+    Boolean(invoice.vendorName) &&
+    (invoice.items || []).length > 0;
+
+  const uploadedByName =
+    typeof invoice.uploadedBy === "object" && invoice.uploadedBy !== null
+      ? invoice.uploadedBy.name || invoice.uploadedBy.email || "System"
+      : invoice.uploadedBy || "System";
 
   const canEdit = invoice.status !== "approved" && invoice.status !== "paid";
   const canDelete = role === "admin" && (invoice.status === "draft" || invoice.status === "rejected");
@@ -339,14 +365,59 @@ export default function InvoiceDetailPage() {
       .replace(/\(manager\)/gi, `(${getRoleDisplayName("manager")})`)
       .replace(/\(senior_approver\)/gi, `(${getRoleDisplayName("senior_approver")})`);
 
-  const timelineEvents = [
-    ...(invoice.approvalHistory || []).map((item) => ({
+  const rawTimelineEvents = [
+    {
+      seq: 1,
+      title: "Invoice Uploaded",
+      subtitle: `Uploaded by ${uploadedByName}`,
+      timestamp: invoice.createdAt,
+      details: `Recorded ${invoice.fileName || `Invoice #${invoice.invoiceNumber}`} (${formatCurrency(
+        invoice.totalAmount,
+        invoice.currency
+      )}).`,
+      dotColor: "bg-slate-700",
+    },
+    ...(invoice.poMatchResult
+      ? [
+          {
+            seq: 2,
+            title: "PO Matching Engine",
+            subtitle: `System • ${invoice.poNumber ? `PO: ${invoice.poNumber}` : "2-Way Check"}`,
+            timestamp: invoice.createdAt,
+            details:
+              hasPoMatch && Math.abs(poVariance) < 0.01
+                ? "2-Way PO Match verified ($0.00 variance)."
+                : hasDiscrepancy
+                ? `PO variance detected (+${formatCurrency(poVariance, invoice.currency)} over PO).`
+                : invoice.poMatchResult.status === "under_po"
+                ? `Invoice is under PO by ${formatCurrency(Math.abs(poVariance), invoice.currency)}.`
+                : "PO matching completed (no matching Purchase Order).",
+            dotColor: hasDiscrepancy ? "bg-amber-500" : "bg-blue-600",
+          },
+        ]
+      : []),
+    {
+      seq: 3,
+      title: "Routed for Approval",
+      subtitle: `System • Assigned to ${getRoleDisplayName(invoice.requiredApprovalRole || "finance")}`,
+      timestamp: invoice.createdAt,
+      details: `Sent for approval to ${getRoleDisplayName(
+        invoice.requiredApprovalRole || "finance"
+      )} based on approval routing rules.`,
+      dotColor: "bg-indigo-600",
+    },
+    ...(invoice.approvalHistory || []).map((item, idx) => ({
+      seq: 4 + idx,
       title: item.approverName,
-      subtitle: `Role: ${getRoleDisplayName(item.approverRole)} • ${item.action.replace("_", " ").toUpperCase()}`,
+      subtitle: `Role: ${getRoleDisplayName(item.approverRole)} • ${item.action
+        .replace("_", " ")
+        .toUpperCase()}`,
       timestamp: item.timestamp,
       details: normalizeRoleMentions(
         item.comments ||
-          `Invoice ${item.action} by ${item.approverName} (${getRoleDisplayName(item.approverRole)}).`
+          `Invoice ${item.action} by ${item.approverName} (${getRoleDisplayName(
+            item.approverRole
+          )}).`
       ),
       dotColor:
         item.action === "approved"
@@ -355,37 +426,16 @@ export default function InvoiceDetailPage() {
           ? "bg-rose-600"
           : "bg-slate-900",
     })),
-    {
-      title: "Routed for Approval",
-      subtitle: `System • Assigned to ${getRoleDisplayName(invoice.requiredApprovalRole || "finance")}`,
-      timestamp: invoice.createdAt,
-      details: `Sent for approval to ${getRoleDisplayName(invoice.requiredApprovalRole || "finance")} based on approval routing rules.`,
-      dotColor: "bg-indigo-600",
-    },
-    ...(invoice.poMatchResult
-      ? [
-          {
-            title: "PO Matching Engine",
-            subtitle: `System • ${invoice.poNumber ? `PO: ${invoice.poNumber}` : "2-Way Check"}`,
-            timestamp: invoice.createdAt,
-            details:
-              invoice.poMatchResult.status === "exact"
-                ? "2-Way PO Match verified ($0.00 variance)."
-                : invoice.poMatchResult.status === "over_po"
-                ? `PO variance detected (+${formatCurrency(invoice.poMatchResult.difference || 0)} over PO).`
-                : "PO matching completed.",
-            dotColor: invoice.poMatchResult.status === "over_po" ? "bg-amber-500" : "bg-blue-600",
-          },
-        ]
-      : []),
-    {
-      title: "Invoice Uploaded",
-      subtitle: "Role: Staff Accountant",
-      timestamp: invoice.createdAt,
-      details: `Recorded ${invoice.fileName || `Invoice #${invoice.invoiceNumber}`} (${formatCurrency(invoice.totalAmount)}).`,
-      dotColor: "bg-slate-700",
-    },
   ];
+
+  const timelineEvents = [...rawTimelineEvents].sort((a, b) => {
+    const ta = new Date(a.timestamp || 0).getTime();
+    const tb = new Date(b.timestamp || 0).getTime();
+    if (!isNaN(ta) && !isNaN(tb) && ta !== tb) {
+      return ta - tb;
+    }
+    return a.seq - b.seq;
+  });
 
   // Check current role authorization
   const authCheck = canUserApproveInvoice(role, invoice.totalAmount, Boolean(hasDiscrepancy));
@@ -519,14 +569,22 @@ export default function InvoiceDetailPage() {
                 </div>
 
                 <p className="text-xs font-medium mt-1 leading-relaxed max-w-3xl break-words">
-                  {(invoice.poMatchResult?.discrepancyReason
-                    ? invoice.poMatchResult.discrepancyReason.replace(/Senior Approver/gi, "System Admin")
-                    : "") ||
-                    (invoice.poMatchResult?.status === "exact"
-                      ? `Invoice total perfectly matches Purchase Order ${invoice.poNumber} at ${formatCurrency(
-                          invoice.poMatchResult.poAmount
-                        )}.`
-                      : "No matching Purchase Order found.")}
+                  {hasDiscrepancy && hasPoMatch
+                    ? `Invoice exceeds Purchase Order ${invoice.poMatchResult?.poNumber || invoice.poNumber} by ${formatCurrency(
+                        poVariance,
+                        invoice.currency
+                      )}. Requires ${getRoleDisplayName(
+                        invoice.requiredApprovalRole || "admin"
+                      )} sign-off.`
+                    : (invoice.poMatchResult?.discrepancyReason
+                        ? invoice.poMatchResult.discrepancyReason.replace(/Senior Approver/gi, "System Admin")
+                        : "") ||
+                      (invoice.poMatchResult?.status === "exact"
+                        ? `Invoice total perfectly matches Purchase Order ${invoice.poNumber} at ${formatCurrency(
+                            poAmount,
+                            invoice.currency
+                          )}.`
+                        : "No matching Purchase Order found.")}
                 </p>
 
                 {invoice.poMatchResult?.isMatched && (
@@ -534,26 +592,28 @@ export default function InvoiceDetailPage() {
                     <div className="bg-white/80 px-3 py-1.5 rounded-lg border">
                       <span className="text-slate-500">PO Amount: </span>
                       <span className="text-slate-900">
-                        {formatCurrency(invoice.poMatchResult.poAmount)}
+                        {formatCurrency(poAmount, invoice.currency)}
                       </span>
                     </div>
 
                     <div className="bg-white/80 px-3 py-1.5 rounded-lg border">
                       <span className="text-slate-500">Invoice Billed: </span>
-                      <span className="text-slate-900">{formatCurrency(invoice.totalAmount)}</span>
+                      <span className="text-slate-900">
+                        {formatCurrency(invoice.totalAmount, invoice.currency)}
+                      </span>
                     </div>
 
                     <div
                       className={`px-3 py-1.5 rounded-lg border font-bold ${
-                        invoice.poMatchResult.difference > 0
+                        poVariance > 0
                           ? "bg-amber-200/80 text-amber-900 border-amber-300"
                           : "bg-emerald-100 text-emerald-800 border-emerald-200"
                       }`}
                     >
                       <span>Variance: </span>
                       <span>
-                        {invoice.poMatchResult.difference > 0 ? "+" : ""}
-                        {formatCurrency(invoice.poMatchResult.difference)}
+                        {poVariance > 0 ? "+" : ""}
+                        {formatCurrency(poVariance, invoice.currency)}
                       </span>
                     </div>
                   </div>
@@ -622,7 +682,7 @@ export default function InvoiceDetailPage() {
                 </div>
                 <div className="min-w-0">
                   <span className="text-slate-400 block mb-0.5">Vendor Tax ID</span>
-                  <span className="font-mono text-slate-700 break-words">{invoice.vendorTaxId || "94-2849102"}</span>
+                  <span className="font-mono text-slate-700 break-words">{invoice.vendorTaxId || "N/A"}</span>
                 </div>
                 <div className="min-w-0">
                   <span className="text-slate-400 block mb-0.5">Issue Date</span>
@@ -720,14 +780,38 @@ export default function InvoiceDetailPage() {
               </h4>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center gap-2 text-xs">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                  <span className="text-slate-700 font-medium">Field Completeness</span>
+                <div
+                  className={`p-3 rounded-xl border flex items-center gap-2 text-xs ${
+                    fieldsComplete
+                      ? "bg-slate-50 border-slate-100 text-slate-700"
+                      : "bg-amber-50 border-amber-200 text-amber-900"
+                  }`}
+                >
+                  {fieldsComplete ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                  ) : (
+                    <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0" />
+                  )}
+                  <span className="font-medium">
+                    {fieldsComplete ? "Field Completeness" : "Missing Required Fields"}
+                  </span>
                 </div>
 
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center gap-2 text-xs">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                  <span className="text-slate-700 font-medium">Math & Tax Recalculation</span>
+                <div
+                  className={`p-3 rounded-xl border flex items-center gap-2 text-xs ${
+                    mathValid
+                      ? "bg-slate-50 border-slate-100 text-slate-700"
+                      : "bg-rose-50 border-rose-200 text-rose-900"
+                  }`}
+                >
+                  {mathValid ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                  ) : (
+                    <AlertTriangle className="w-4 h-4 text-rose-600 flex-shrink-0" />
+                  )}
+                  <span className="font-medium">
+                    {mathValid ? "Math & Tax Recalculation" : "Math / Tax Mismatch"}
+                  </span>
                 </div>
 
                 <div
@@ -743,7 +827,11 @@ export default function InvoiceDetailPage() {
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                   )}
                   <span className="font-medium">
-                    {hasDiscrepancy ? "PO Variance: +$500.00" : "PO Line Items Matched"}
+                    {hasDiscrepancy
+                      ? `PO Variance: +${formatCurrency(poVariance, invoice.currency)}`
+                      : hasPoMatch
+                      ? "PO Line Items Matched"
+                      : "No PO Linked"}
                   </span>
                 </div>
               </div>
