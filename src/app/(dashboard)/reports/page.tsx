@@ -56,17 +56,82 @@ export default function ReportsPage() {
       .finally(() => setLoading(false));
   }, [dateRange, customFrom, customTo]);
 
-  const escapeCsvCell = (value: unknown): string => {
-    const str = String(value ?? "");
-    if (/[",\r\n]/.test(str)) {
-      return `"${str.replace(/"/g, '""')}"`;
-    }
-    return str;
-  };
+  const escapeHtml = (value: unknown) =>
+    String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
 
-  const downloadCSV = (filename: string, csvContent: string) => {
-    const blob = new Blob(["\uFEFF" + csvContent], {
-      type: "text/csv;charset=utf-8;",
+  const downloadStyledExcel = (
+    filename: string,
+    title: string,
+    subtitle: string,
+    columns: Array<{ label: string; width: number; align?: "left" | "center" | "right" }>,
+    rows: Array<Array<{ value: string | number; isCurrency?: boolean }>>,
+    totalRow: Array<{ value: string | number; isCurrency?: boolean }>
+  ) => {
+    const colGroup = columns.map((c) => `<col style="width:${c.width}px;" />`).join("");
+    const headerCells = columns
+      .map(
+        (c) =>
+          `<th style="background-color:#1e293b;color:#ffffff;font-weight:700;font-size:11pt;padding:12px 16px;border:1px solid #334155;text-align:${
+            c.align || "left"
+          };white-space:nowrap;">${escapeHtml(c.label)}</th>`
+      )
+      .join("");
+
+    const bodyRows = rows
+      .map((row, idx) => {
+        const bg = idx % 2 === 0 ? "#ffffff" : "#f8fafc";
+        const cells = row
+          .map((cell, cIdx) => {
+            const align = columns[cIdx]?.align || "left";
+            const numStyle = cell.isCurrency ? "mso-number-format:'$#,##0.00';" : "";
+            return `<td style="background-color:${bg};color:#0f172a;font-size:10.5pt;padding:10px 16px;border:1px solid #cbd5e1;text-align:${align};${numStyle}">${escapeHtml(
+              cell.value
+            )}</td>`;
+          })
+          .join("");
+        return `<tr>${cells}</tr>`;
+      })
+      .join("");
+
+    const totalCells = totalRow
+      .map((cell, cIdx) => {
+        const align = columns[cIdx]?.align || "left";
+        const numStyle = cell.isCurrency ? "mso-number-format:'$#,##0.00';" : "";
+        return `<td style="background-color:#ecfdf5;color:#065f46;font-weight:700;font-size:11pt;padding:12px 16px;border:1px solid #a7f3d0;text-align:${align};${numStyle}">${escapeHtml(
+          cell.value
+        )}</td>`;
+      })
+      .join("");
+
+    const html = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
+<head><meta charset="UTF-8" /></head>
+<body style="font-family:Calibri,Arial,sans-serif;margin:16px;">
+  <table style="border-collapse:collapse;width:100%;">
+    <colgroup>${colGroup}</colgroup>
+    <tr>
+      <td colspan="${columns.length}" style="background-color:#0f172a;color:#ffffff;font-size:14pt;font-weight:700;padding:14px 16px;border:1px solid #0f172a;">
+        ${escapeHtml(title)}
+      </td>
+    </tr>
+    <tr>
+      <td colspan="${columns.length}" style="background-color:#0f172a;color:#94a3b8;font-size:10pt;padding:0 16px 12px 16px;border:1px solid #0f172a;">
+        ${escapeHtml(subtitle)}
+      </td>
+    </tr>
+    <tr>${headerCells}</tr>
+    ${bodyRows}
+    <tr>${totalCells}</tr>
+  </table>
+</body>
+</html>`;
+
+    const blob = new Blob(["\uFEFF" + html], {
+      type: "application/vnd.ms-excel;charset=utf-8;",
     });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -90,38 +155,36 @@ export default function ReportsPage() {
       0
     );
 
-    const headers = [
-      "Vendor Name",
-      "Invoices Recorded",
-      "Pending Approvals",
-      "Aggregate Spend (USD)",
-      "Share of AP (%)",
-    ].join(",");
-
-    const rows = reportData.vendorPayables.map((v: any) => {
-      const amount = Number(v.totalAmount || 0);
-      const share = totalAmountSum > 0 ? (amount / totalAmountSum) * 100 : 0;
-      return [
-        escapeCsvCell(v.vendor),
-        v.invoiceCount || 0,
-        v.pendingCount || 0,
-        amount.toFixed(2),
-        `${share.toFixed(1)}%`,
-      ].join(",");
-    });
-
-    const totalRow = [
-      "Total",
-      totalInvCount,
-      totalPendCount,
-      totalAmountSum.toFixed(2),
-      reportData.vendorPayables.length > 0 ? "100.0%" : "0.0%",
-    ].join(",");
-
     const today = new Date().toISOString().split("T")[0];
-    downloadCSV(
-      `vendor-payables-${today}.csv`,
-      [headers, ...rows, totalRow].join("\r\n")
+    downloadStyledExcel(
+      `vendor-payables-${today}.xls`,
+      "FinPilot AI — Vendor Payables Report",
+      `Generated on ${today} | Currency: USD`,
+      [
+        { label: "Vendor Name", width: 240, align: "left" },
+        { label: "Invoices Recorded", width: 150, align: "center" },
+        { label: "Pending Approvals", width: 150, align: "center" },
+        { label: "Aggregate Spend (USD)", width: 180, align: "right" },
+        { label: "Share of AP (%)", width: 140, align: "right" },
+      ],
+      reportData.vendorPayables.map((v: any) => {
+        const amount = Number(v.totalAmount || 0);
+        const share = totalAmountSum > 0 ? (amount / totalAmountSum) * 100 : 0;
+        return [
+          { value: v.vendor || "Unknown" },
+          { value: v.invoiceCount || 0 },
+          { value: v.pendingCount || 0 },
+          { value: Number(amount.toFixed(2)), isCurrency: true },
+          { value: `${share.toFixed(1)}%` },
+        ];
+      }),
+      [
+        { value: "Total" },
+        { value: totalInvCount },
+        { value: totalPendCount },
+        { value: Number(totalAmountSum.toFixed(2)), isCurrency: true },
+        { value: reportData.vendorPayables.length > 0 ? "100.0%" : "0.0%" },
+      ]
     );
   };
 
@@ -132,39 +195,35 @@ export default function ReportsPage() {
       0
     );
 
-    const headers = [
-      "Invoice #",
-      "Vendor Name",
-      "Due Date",
-      "Days Overdue",
-      "Amount Due (USD)",
-      "Status",
-    ].join(",");
-
-    const rows = reportData.overdueList.map((inv: any) =>
-      [
-        escapeCsvCell(inv.invoiceNumber),
-        escapeCsvCell(inv.vendorName),
-        escapeCsvCell(formatDate(inv.dueDate)),
-        inv.daysOverdue || 0,
-        Number(inv.totalAmount || 0).toFixed(2),
-        "OVERDUE",
-      ].join(",")
-    );
-
-    const totalRow = [
-      `Total (${reportData.overdueList.length} Overdue)`,
-      "",
-      "",
-      "",
-      totalOverdue.toFixed(2),
-      "",
-    ].join(",");
-
     const today = new Date().toISOString().split("T")[0];
-    downloadCSV(
-      `overdue-audit-${today}.csv`,
-      [headers, ...rows, totalRow].join("\r\n")
+    downloadStyledExcel(
+      `overdue-audit-${today}.xls`,
+      "FinPilot AI — Overdue Invoices Audit Report",
+      `Generated on ${today} | Total Overdue: ${reportData.overdueList.length}`,
+      [
+        { label: "Invoice #", width: 140, align: "left" },
+        { label: "Vendor Name", width: 230, align: "left" },
+        { label: "Due Date", width: 140, align: "center" },
+        { label: "Days Overdue", width: 130, align: "center" },
+        { label: "Amount Due (USD)", width: 170, align: "right" },
+        { label: "Status", width: 120, align: "center" },
+      ],
+      reportData.overdueList.map((inv: any) => [
+        { value: inv.invoiceNumber || "N/A" },
+        { value: inv.vendorName || "Unknown" },
+        { value: formatDate(inv.dueDate) },
+        { value: `${inv.daysOverdue || 0} days` },
+        { value: Number(Number(inv.totalAmount || 0).toFixed(2)), isCurrency: true },
+        { value: "OVERDUE" },
+      ]),
+      [
+        { value: `Total (${reportData.overdueList.length} Overdue)` },
+        { value: "" },
+        { value: "" },
+        { value: "" },
+        { value: Number(totalOverdue.toFixed(2)), isCurrency: true },
+        { value: "" },
+      ]
     );
   };
 
@@ -293,7 +352,7 @@ export default function ReportsPage() {
                       className="w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2"
                     >
                       <FileSpreadsheet className="w-3.5 h-3.5 text-indigo-600" />
-                      <span>Download CSV</span>
+                      <span>Download Excel</span>
                     </button>
                   </div>
                 )}
@@ -333,7 +392,7 @@ export default function ReportsPage() {
                       className="w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2"
                     >
                       <FileSpreadsheet className="w-3.5 h-3.5 text-rose-600" />
-                      <span>Download CSV</span>
+                      <span>Download Excel</span>
                     </button>
                   </div>
                 )}
