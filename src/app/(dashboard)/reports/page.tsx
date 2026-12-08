@@ -16,6 +16,7 @@ import { formatCurrency, formatDate } from "@/lib/utils";
 import { PermissionGuard } from "@/components/auth/PermissionGuard";
 import { ReportsSkeleton } from "@/components/ui/Skeleton";
 import { downloadVendorPayablesPdf, downloadOverdueAuditPdf } from "@/lib/pdf/invoicePdf";
+import { downloadStyledXlsx } from "@/lib/excel/styledXlsx";
 
 type DateRangePreset = "all" | "this_month" | "last_30" | "custom";
 
@@ -56,93 +57,6 @@ export default function ReportsPage() {
       .finally(() => setLoading(false));
   }, [dateRange, customFrom, customTo]);
 
-  const escapeHtml = (value: unknown) =>
-    String(value ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-
-  const downloadStyledExcel = (
-    filename: string,
-    title: string,
-    subtitle: string,
-    columns: Array<{ label: string; width: number; align?: "left" | "center" | "right" }>,
-    rows: Array<Array<{ value: string | number; isCurrency?: boolean }>>,
-    totalRow: Array<{ value: string | number; isCurrency?: boolean }>
-  ) => {
-    const colGroup = columns.map((c) => `<col style="width:${c.width}px;" />`).join("");
-    const headerCells = columns
-      .map(
-        (c) =>
-          `<th style="background-color:#1e293b;color:#ffffff;font-weight:700;font-size:11pt;padding:12px 16px;border:1px solid #334155;text-align:${
-            c.align || "left"
-          };white-space:nowrap;">${escapeHtml(c.label)}</th>`
-      )
-      .join("");
-
-    const bodyRows = rows
-      .map((row, idx) => {
-        const bg = idx % 2 === 0 ? "#ffffff" : "#f8fafc";
-        const cells = row
-          .map((cell, cIdx) => {
-            const align = columns[cIdx]?.align || "left";
-            const numStyle = cell.isCurrency ? "mso-number-format:'$#,##0.00';" : "";
-            return `<td style="background-color:${bg};color:#0f172a;font-size:10.5pt;padding:10px 16px;border:1px solid #cbd5e1;text-align:${align};${numStyle}">${escapeHtml(
-              cell.value
-            )}</td>`;
-          })
-          .join("");
-        return `<tr>${cells}</tr>`;
-      })
-      .join("");
-
-    const totalCells = totalRow
-      .map((cell, cIdx) => {
-        const align = columns[cIdx]?.align || "left";
-        const numStyle = cell.isCurrency ? "mso-number-format:'$#,##0.00';" : "";
-        return `<td style="background-color:#ecfdf5;color:#065f46;font-weight:700;font-size:11pt;padding:12px 16px;border:1px solid #a7f3d0;text-align:${align};${numStyle}">${escapeHtml(
-          cell.value
-        )}</td>`;
-      })
-      .join("");
-
-    const html = `<!DOCTYPE html>
-<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
-<head><meta charset="UTF-8" /></head>
-<body style="font-family:Calibri,Arial,sans-serif;margin:16px;">
-  <table style="border-collapse:collapse;width:100%;">
-    <colgroup>${colGroup}</colgroup>
-    <tr>
-      <td colspan="${columns.length}" style="background-color:#0f172a;color:#ffffff;font-size:14pt;font-weight:700;padding:14px 16px;border:1px solid #0f172a;">
-        ${escapeHtml(title)}
-      </td>
-    </tr>
-    <tr>
-      <td colspan="${columns.length}" style="background-color:#0f172a;color:#94a3b8;font-size:10pt;padding:0 16px 12px 16px;border:1px solid #0f172a;">
-        ${escapeHtml(subtitle)}
-      </td>
-    </tr>
-    <tr>${headerCells}</tr>
-    ${bodyRows}
-    <tr>${totalCells}</tr>
-  </table>
-</body>
-</html>`;
-
-    const blob = new Blob(["\uFEFF" + html], {
-      type: "application/vnd.ms-excel;charset=utf-8;",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", filename);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
-
   const handleExportVendorsCSV = () => {
     if (!reportData?.vendorPayables) return;
     const totalAmountSum = Number(reportData.totalSpend || 0);
@@ -156,36 +70,37 @@ export default function ReportsPage() {
     );
 
     const today = new Date().toISOString().split("T")[0];
-    downloadStyledExcel(
-      `vendor-payables-${today}.xls`,
-      "FinPilot AI — Vendor Payables Report",
-      `Generated on ${today} | Currency: USD`,
-      [
-        { label: "Vendor Name", width: 240, align: "left" },
-        { label: "Invoices Recorded", width: 150, align: "center" },
-        { label: "Pending Approvals", width: 150, align: "center" },
-        { label: "Aggregate Spend (USD)", width: 180, align: "right" },
-        { label: "Share of AP (%)", width: 140, align: "right" },
+    downloadStyledXlsx({
+      filename: `vendor-payables-${today}.xlsx`,
+      sheetName: "Vendor Payables",
+      title: "FinPilot AI - Vendor Payables Report",
+      subtitle: `Generated on ${today} | Currency: USD`,
+      columns: [
+        { label: "Vendor Name", width: 32, align: "left" },
+        { label: "Invoices Recorded", width: 20, align: "center" },
+        { label: "Pending Approvals", width: 20, align: "center" },
+        { label: "Aggregate Spend (USD)", width: 24, align: "right" },
+        { label: "Share of AP (%)", width: 18, align: "right" },
       ],
-      reportData.vendorPayables.map((v: any) => {
+      rows: reportData.vendorPayables.map((v: any) => {
         const amount = Number(v.totalAmount || 0);
         const share = totalAmountSum > 0 ? (amount / totalAmountSum) * 100 : 0;
         return [
           { value: v.vendor || "Unknown" },
-          { value: v.invoiceCount || 0 },
-          { value: v.pendingCount || 0 },
+          { value: Number(v.invoiceCount || 0) },
+          { value: Number(v.pendingCount || 0) },
           { value: Number(amount.toFixed(2)), isCurrency: true },
           { value: `${share.toFixed(1)}%` },
         ];
       }),
-      [
+      totalRow: [
         { value: "Total" },
-        { value: totalInvCount },
-        { value: totalPendCount },
+        { value: Number(totalInvCount) },
+        { value: Number(totalPendCount) },
         { value: Number(totalAmountSum.toFixed(2)), isCurrency: true },
         { value: reportData.vendorPayables.length > 0 ? "100.0%" : "0.0%" },
-      ]
-    );
+      ],
+    });
   };
 
   const handleExportOverdueCSV = () => {
@@ -196,19 +111,20 @@ export default function ReportsPage() {
     );
 
     const today = new Date().toISOString().split("T")[0];
-    downloadStyledExcel(
-      `overdue-audit-${today}.xls`,
-      "FinPilot AI — Overdue Invoices Audit Report",
-      `Generated on ${today} | Total Overdue: ${reportData.overdueList.length}`,
-      [
-        { label: "Invoice #", width: 140, align: "left" },
-        { label: "Vendor Name", width: 230, align: "left" },
-        { label: "Due Date", width: 140, align: "center" },
-        { label: "Days Overdue", width: 130, align: "center" },
-        { label: "Amount Due (USD)", width: 170, align: "right" },
-        { label: "Status", width: 120, align: "center" },
+    downloadStyledXlsx({
+      filename: `overdue-audit-${today}.xlsx`,
+      sheetName: "Overdue Audit",
+      title: "FinPilot AI - Overdue Invoices Audit Report",
+      subtitle: `Generated on ${today} | Total Overdue: ${reportData.overdueList.length}`,
+      columns: [
+        { label: "Invoice #", width: 18, align: "left" },
+        { label: "Vendor Name", width: 30, align: "left" },
+        { label: "Due Date", width: 18, align: "center" },
+        { label: "Days Overdue", width: 16, align: "center" },
+        { label: "Amount Due (USD)", width: 22, align: "right" },
+        { label: "Status", width: 14, align: "center" },
       ],
-      reportData.overdueList.map((inv: any) => [
+      rows: reportData.overdueList.map((inv: any) => [
         { value: inv.invoiceNumber || "N/A" },
         { value: inv.vendorName || "Unknown" },
         { value: formatDate(inv.dueDate) },
@@ -216,15 +132,15 @@ export default function ReportsPage() {
         { value: Number(Number(inv.totalAmount || 0).toFixed(2)), isCurrency: true },
         { value: "OVERDUE" },
       ]),
-      [
+      totalRow: [
         { value: `Total (${reportData.overdueList.length} Overdue)` },
         { value: "" },
         { value: "" },
         { value: "" },
         { value: Number(totalOverdue.toFixed(2)), isCurrency: true },
         { value: "" },
-      ]
-    );
+      ],
+    });
   };
 
   if (loading) {
