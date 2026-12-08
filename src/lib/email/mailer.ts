@@ -117,10 +117,7 @@ If you did not expect this email, you can safely ignore it. Your password will n
             Reset Password
           </a>
         </div>
-        <p style="margin: 0 0 12px; font-size: 12px; color: #64748b; line-height: 1.5;">
-          If the button does not work, copy and paste this link into your browser:<br />
-          <span style="word-break: break-all;">${resetUrl}</span>
-        </p>
+      
         <p style="margin: 0; font-size: 11px; color: #94a3b8; border-top: 1px solid #f1f5f9; padding-top: 12px;">
           If you did not expect this email, you can safely ignore it.
         </p>
