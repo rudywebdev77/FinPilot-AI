@@ -139,7 +139,16 @@ export function Sidebar() {
 
           {visibleNavItems.map((item) => {
             const Icon = item.icon;
-            const isCurrent = pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href));
+            const isCurrent =
+              pathname === item.href ||
+              (item.href !== "/dashboard" &&
+                pathname.startsWith(`${item.href}/`) &&
+                !visibleNavItems.some(
+                  (other) =>
+                    other.href !== item.href &&
+                    other.href.startsWith(`${item.href}/`) &&
+                    (pathname === other.href || pathname.startsWith(`${other.href}/`))
+                ));
             const isActive = navigatingHref === item.href || (navigatingHref === null && isCurrent);
 
             return (
