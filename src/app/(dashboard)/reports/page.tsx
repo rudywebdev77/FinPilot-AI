@@ -76,11 +76,11 @@ export default function ReportsPage() {
       title: "FinPilot AI - Vendor Payables Report",
       subtitle: `Generated on ${today} | Currency: USD`,
       columns: [
-        { label: "Vendor Name", width: 32, align: "left" },
-        { label: "Invoices Recorded", width: 20, align: "center" },
-        { label: "Pending Approvals", width: 20, align: "center" },
-        { label: "Aggregate Spend (USD)", width: 24, align: "right" },
-        { label: "Share of AP (%)", width: 18, align: "right" },
+        { label: "Vendor Name", width: 34, align: "left" },
+        { label: "Invoices Recorded", width: 22, align: "center" },
+        { label: "Pending Approvals", width: 22, align: "center" },
+        { label: "Aggregate Spend (USD)", width: 28, align: "right" },
+        { label: "Share of AP (%)", width: 22, align: "center" },
       ],
       rows: reportData.vendorPayables.map((v: any) => {
         const amount = Number(v.totalAmount || 0);
