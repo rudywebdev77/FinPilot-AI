@@ -356,7 +356,7 @@ export const DEMO_INVOICES: IInvoice[] = [
       invoiceAmount: 5500,
       difference: 500,
       status: "over_po",
-      discrepancyReason: "Invoice exceeds Purchase Order PO-2024-001 ($5,000.00) by $500.00. Unit price billed at $1,100 vs agreed $1,000. Requires Senior Approver sign-off.",
+      discrepancyReason: "Invoice exceeds Purchase Order PO-2024-001 ($5,000.00) by $500.00. Unit price billed at $1,100 vs agreed $1,000. Requires System Admin sign-off.",
       lineItemMatches: [
         {
           invoiceItem: "Dedicated High-Memory Cloud Nodes (Cluster A)",
@@ -375,7 +375,7 @@ export const DEMO_INVOICES: IInvoice[] = [
         approverId: "usr_accountant_01",
         approverName: "Rachel Green",
         action: "requested_review",
-        comments: "Extracted from PDF. Detected $500 pricing difference compared to PO-2024-001 ($1,100/node vs $1,000/node). Escalated to Senior Approver.",
+        comments: "Extracted from PDF. Detected $500 pricing difference compared to PO-2024-001 ($1,100/node vs $1,000/node). Escalated to System Admin.",
         timestamp: "2024-11-15T14:35:00.000Z",
       },
     ],
@@ -517,7 +517,7 @@ export const DEMO_INVOICES: IInvoice[] = [
     updatedAt: "2024-11-14T11:20:00.000Z",
   },
 
-  // 4. High Value > $5,000 without PO -> Senior Approver
+  // 4. High Value > $5,000 without PO -> System Admin
   {
     _id: "inv_demo_7740",
     invoiceNumber: "INV-7740",

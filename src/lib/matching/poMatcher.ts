@@ -104,7 +104,7 @@ export async function matchPurchaseOrder({
     discrepancyReason = undefined;
   } else if (diff > 0) {
     status = "over_po";
-    discrepancyReason = `Invoice amount ($${invoiceAmount.toLocaleString("en-US", { minimumFractionDigits: 2 })}) exceeds Purchase Order ${po.poNumber} ($${poAmount.toLocaleString("en-US", { minimumFractionDigits: 2 })}) by $${diff.toLocaleString("en-US", { minimumFractionDigits: 2 })}. Requires Senior Approver sign-off.`;
+    discrepancyReason = `Invoice exceeds Purchase Order ${po.poNumber} by $${diff.toLocaleString("en-US", { minimumFractionDigits: 2 })}. Requires System Admin sign-off.`;
   } else {
     status = "under_po";
     discrepancyReason = `Invoice is under Purchase Order ${po.poNumber} ($${poAmount.toLocaleString("en-US", { minimumFractionDigits: 2 })}) by $${Math.abs(diff).toLocaleString("en-US", { minimumFractionDigits: 2 })}. Partial billing.`;

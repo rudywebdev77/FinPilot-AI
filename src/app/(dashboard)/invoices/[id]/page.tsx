@@ -519,7 +519,9 @@ export default function InvoiceDetailPage() {
                 </div>
 
                 <p className="text-xs font-medium mt-1 leading-relaxed max-w-3xl break-words">
-                  {invoice.poMatchResult?.discrepancyReason ||
+                  {(invoice.poMatchResult?.discrepancyReason
+                    ? invoice.poMatchResult.discrepancyReason.replace(/Senior Approver/gi, "System Admin")
+                    : "") ||
                     (invoice.poMatchResult?.status === "exact"
                       ? `Invoice total perfectly matches Purchase Order ${invoice.poNumber} at ${formatCurrency(
                           invoice.poMatchResult.poAmount
