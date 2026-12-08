@@ -19,6 +19,7 @@ import {
   History,
   UserCircle,
   X,
+  FilePlus2,
 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useSidebar } from "@/components/layout/SidebarContext";
@@ -40,6 +41,7 @@ const NAV_ITEMS: NavItem[] = [
   { name: "Approvals", href: "/approvals", icon: CheckCircle2, badge: "Pending", roles: ["finance", "admin"] },
   { name: "Invoices", href: "/invoices", icon: Receipt, roles: ["accountant", "finance", "admin"] },
   { name: "Upload Invoice", href: "/invoices/upload", icon: UploadCloud, roles: ["accountant", "admin"] },
+  { name: "Create Invoice", href: "/invoices/create", icon: FilePlus2, roles: ["accountant", "admin"] },
   { name: "Purchase Orders", href: "/purchase-orders", icon: FileSpreadsheet, roles: ["accountant", "finance", "admin"] },
   { name: "Vendors", href: "/vendors", icon: Building2, roles: ["accountant", "finance", "admin"] },
   { name: "Reports", href: "/reports", icon: BarChart3, roles: ["finance", "admin"] },

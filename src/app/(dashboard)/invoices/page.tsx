@@ -16,6 +16,7 @@ import {
   ShieldAlert,
   Trash2,
   Download,
+  FilePlus2,
 } from "lucide-react";
 import { downloadInvoicePdf } from "@/lib/pdf/invoicePdf";
 import {
@@ -189,6 +190,16 @@ export default function InvoicesPage() {
                 className="w-full pl-9 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900"
               />
             </div>
+
+            {(role === "accountant" || role === "admin") && (
+              <Link
+                href="/invoices/create"
+                className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors flex-shrink-0"
+              >
+                <FilePlus2 className="w-4 h-4" />
+                <span>Create Invoice</span>
+              </Link>
+            )}
 
             <Link
               href="/invoices/upload"
