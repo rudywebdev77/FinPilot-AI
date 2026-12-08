@@ -272,7 +272,7 @@ export function downloadPurchaseOrderPdf(po: IPurchaseOrder): void {
   drawText(260, 634, formatDate(po.orderDate), 10, true);
 
   drawText(380, 650, "Currency:", 9, false, [0.45, 0.5, 0.6]);
-  drawText(380, 634, po.currency || "USD", 10, true);
+  drawText(380, 634, (po as { currency?: string }).currency || "USD", 10, true);
 
   drawText(465, 650, "Total Authorized:", 9, false, [0.45, 0.5, 0.6]);
   drawText(465, 634, formatCurrency(po.totalAmount || 0), 10.5, true, [0.02, 0.59, 0.41]);
