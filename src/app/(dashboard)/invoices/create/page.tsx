@@ -14,7 +14,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Send,
-  ShieldCheck,
 } from "lucide-react";
 import { ILineItem, IVendor, IPurchaseOrder } from "@/types";
 import { formatCurrency } from "@/lib/utils";
@@ -57,7 +56,7 @@ export default function CreateInvoicePage() {
   const [invoiceDate, setInvoiceDate] = useState(todayIso);
   const [paymentTerms, setPaymentTerms] = useState("Net 30");
   const [dueDate, setDueDate] = useState(() => addDaysIso(todayIso, 30));
-  const [currency, setCurrency] = useState("USD");
+  const currency = "USD";
   const [items, setItems] = useState<ILineItem[]>([
     { description: "", quantity: 1, unitPrice: 0, amount: 0 },
   ]);
@@ -406,20 +405,6 @@ export default function CreateInvoicePage() {
                       <option value="Net 60">Net 60</option>
                     </select>
                   </div>
-
-                  <div>
-                    <label className="block font-semibold text-slate-700 mb-1">Currency</label>
-                    <select
-                      value={currency}
-                      onChange={(e) => setCurrency(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900"
-                    >
-                      <option value="USD">USD ($)</option>
-                      <option value="EUR">EUR</option>
-                      <option value="GBP">GBP</option>
-                      <option value="PKR">PKR</option>
-                    </select>
-                  </div>
                 </div>
               </div>
 
@@ -590,16 +575,6 @@ export default function CreateInvoicePage() {
                       {formatCurrency(totalAmount, currency)}
                     </span>
                   </div>
-                </div>
-
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 flex items-start gap-2">
-                  <ShieldCheck className="w-4 h-4 text-indigo-600 flex-shrink-0 mt-0.5" />
-                  <span>
-                    Invoices over <strong>$5,000</strong> route to <strong>System Admin</strong>;
-                    invoices up to <strong>$5,000</strong> route to{" "}
-                    <strong>Finance Manager</strong>. Current approver:{" "}
-                    <strong>{requiredRoleLabel}</strong>.
-                  </span>
                 </div>
 
                 <button
